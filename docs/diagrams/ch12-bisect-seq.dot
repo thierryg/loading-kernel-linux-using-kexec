@@ -1,0 +1,34 @@
+// Sequence diagram: git bisect run driving a kexec-based test loop.
+digraph ch12_bisect_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  // participants
+  dev [label="Developer\n(git bisect run)"];
+  sc [label="test script\n(build + run)", fillcolor="#f7f1e3"];
+  mk [label="make\n(O=build)"];
+  vm [label="QEMU guest\n(kernel N, stable)"];
+  tk [label="Candidate kernel\n(commit under test)"];
+  {rank=same; edge [style=invis]; dev -> sc -> mk -> vm -> tk;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  dev -> dev_1 -> dev_2 -> dev_3 -> dev_4 -> dev_5 -> dev_6 -> dev_7 -> dev_8 -> dev_9;
+  sc -> sc_1 -> sc_2 -> sc_3 -> sc_4 -> sc_5 -> sc_6 -> sc_7 -> sc_8 -> sc_9;
+  mk -> mk_1 -> mk_2 -> mk_3 -> mk_4 -> mk_5 -> mk_6 -> mk_7 -> mk_8 -> mk_9;
+  vm -> vm_1 -> vm_2 -> vm_3 -> vm_4 -> vm_5 -> vm_6 -> vm_7 -> vm_8 -> vm_9;
+  tk -> tk_1 -> tk_2 -> tk_3 -> tk_4 -> tk_5 -> tk_6 -> tk_7 -> tk_8 -> tk_9;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; dev_1; sc_1; mk_1; vm_1; tk_1}  dev_1 -> sc_1 [xlabel="1. git bisect start BAD GOOD; git bisect run ./bisect-kexec.sh"];
+  {rank=same; dev_2; sc_2; mk_2; vm_2; tk_2}  sc_2 -> mk_2 [xlabel="2. make olddefconfig, make -j8 bzImage"];
+  {rank=same; dev_3; sc_3; mk_3; vm_3; tk_3}  mk_3 -> sc_3 [xlabel="3. bzImage (or exit 125: skip)", style=dashed];
+  {rank=same; dev_4; sc_4; mk_4; vm_4; tk_4}  sc_4 -> vm_4 [xlabel="4. copy bzImage, run test via ssh or initramfs"];
+  {rank=same; dev_5; sc_5; mk_5; vm_5; tk_5}  vm_5 -> tk_5 [xlabel="5. kexec -s -l bzImage --reuse-cmdline; kexec -e"];
+  {rank=same; dev_6; sc_6; mk_6; vm_6; tk_6}  tk_6 -> vm_6 [xlabel="6. run reproducer; report result over serial/ssh", style=dashed];
+  {rank=same; dev_7; sc_7; mk_7; vm_7; tk_7}  vm_7 -> sc_7 [xlabel="7. exit 0 (good) or 1 (bad); timeout = bad", style=dashed];
+  {rank=same; dev_8; sc_8; mk_8; vm_8; tk_8}  sc_8 -> dev_8 [xlabel="8. status to git bisect; next commit checked out", style=dashed];
+  {rank=same; dev_9; sc_9; mk_9; vm_9; tk_9}  dev_9 -> dev_9 [xlabel="9. repeat about log2(N) times; first bad commit"];
+}

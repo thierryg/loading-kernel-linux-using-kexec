@@ -1,0 +1,48 @@
+// Chapter 9: will this kexec load be allowed? (Linux 7.3.7: kernel/kexec.c, kernel/kexec_file.c, kernel/kexec_core.c)
+digraph allowed {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  start [label="kexec -l / -p (load request)", shape=oval, style="filled", fillcolor="#ffffff"];
+  cap   [label="CAP_SYS_BOOT, kexec_load_disabled = 0\nand kexec_load_limit_* not 0?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  eperm1 [label="EPERM", shape=oval, style="filled", fillcolor="#fdeaea", color="#a54a4a"];
+  sys   [label="Which system call?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  ima1  [label="kernel_load_data hook denies?\n(SELinux, IMA under Secure Boot\nor IMA appraise enforce)", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  eacc  [label="EACCES (IMA: \"try using\nkexec_file_load syscall\")", shape=oval, style="filled", fillcolor="#fdeaea", color="#a54a4a"];
+  ld1   [label="Lockdown integrity\nor confidentiality?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  eperm2 [label="EPERM + \"Lockdown: kexec:\nkexec of unsigned images\nis restricted\"", shape=oval, style="filled", fillcolor="#fdeaea", color="#a54a4a"];
+  okc   [label="Loaded: no signature check\n(even with KEXEC_SIG_FORCE)", shape=oval, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  lsm   [label="LSM / IMA kernel_read_file\nhooks allow the file?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  elsm  [label="EACCES / EPERM\nfrom the LSM", shape=oval, style="filled", fillcolor="#fdeaea", color="#a54a4a"];
+  sigon [label="CONFIG_KEXEC_SIG=y?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  okns  [label="Loaded: kexec_file_load is not\nchecked against lockdown at all", shape=oval, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  sig   [label="Valid PE signature from a key in\n.secondary/.builtin/.machine,\nthen .platform?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  oks   [label="Loaded (signed)", shape=oval, style="filled", fillcolor="#e6f4e6", color="#4a8a4a"];
+  force [label="sig_enforce? (KEXEC_SIG_FORCE,\nor IMA arch policy under\nSecure Boot)", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  esig  [label="ENODATA (unsigned), ENOKEY\n(unknown key), EKEYREJECTED, ...\n\"Enforced kernel signature\nverification failed\"", shape=oval, style="filled", fillcolor="#fdeaea", color="#a54a4a"];
+  imaok [label="IMA policy guarantees\nappraisal of KEXEC_KERNEL_CHECK?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  ld2   [label="Lockdown integrity\nor confidentiality?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  oku   [label="Loaded (unsigned)", shape=oval, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  start -> cap;
+  cap -> eperm1 [label=" no"];
+  cap -> sys [label=" yes"];
+  sys -> ima1 [label=" kexec_load (-c)"];
+  sys -> lsm [label=" kexec_file_load (-s)"];
+  ima1 -> eacc [label=" yes"];
+  ima1 -> ld1 [label=" no"];
+  ld1 -> eperm2 [label=" yes"];
+  ld1 -> okc [label=" no"];
+  lsm -> elsm [label=" no"];
+  lsm -> sigon [label=" yes"];
+  sigon -> okns [label=" no"];
+  sigon -> sig [label=" yes"];
+  sig -> oks [label=" yes"];
+  sig -> force [label=" no"];
+  force -> esig [label=" yes"];
+  force -> imaok [label=" no"];
+  imaok -> oku [label=" yes (IMA checked it)"];
+  imaok -> ld2 [label=" no"];
+  ld2 -> eperm2 [label=" yes"];
+  ld2 -> oku [label=" no"];
+}

@@ -1,0 +1,25 @@
+// CI pipeline for kexec and kdump tests in QEMU.
+digraph ci_pipeline {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  start [label="Push / merge request / nightly", shape=oval, style="filled", fillcolor="#ffffff"];
+  kvm   [label="0. Runner setup\nenable /dev/kvm (udev rule) or fall back to TCG;\ninstall qemu-system, busybox-static, build deps"];
+  kt    [label="1. Build kexec-tools\nkexec-tools-build.sh --static\n(verified tarball, cached)"];
+  kb    [label="2. Build the kernel\nmake defconfig + configs/fragments/kexec.config,\nkdump.config; bzImage (cached by config hash)"];
+  ir    [label="3. Build the test initramfs\nBusyBox, static kexec, vmcore-dmesg, /init"];
+  t1    [label="4a. QEMU kexec test\n--mode kexec --file / --classic"];
+  t2    [label="4b. QEMU kdump test\n--mode kdump (crashkernel=, sysrq-c)"];
+  t3    [label="4c. Optional\nlockdown + signed image,\nKHO (kho=on), arm64 TCG"];
+  res   [label="All PASS?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  rep   [label="5. Report\nserial logs as artifacts, JUnit/TAP summary", fillcolor="#e6f4e6", color="#4a8a4a"];
+  fail  [label="Fail the job; keep logs\nand the vmcore-dmesg output", fillcolor="#fdeaea", color="#a54a4a"];
+  start -> kvm -> kt;
+  kvm -> kb;
+  kt -> ir; kb -> ir;
+  ir -> t1; ir -> t2; ir -> t3;
+  t1 -> res; t2 -> res; t3 -> res;
+  res -> rep [label=" yes"];
+  res -> fail [label=" no"];
+}

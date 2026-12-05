@@ -1,0 +1,37 @@
+// Sequence diagram: verified download, build and install of kexec-tools.
+digraph kt_build_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  // participants
+  us [label="Builder"];
+  ko [label="kernel.org\n/pub/linux/utils/\nkernel/kexec/"];
+  gp [label="gpg and\nsha256sum", fillcolor="#fdeaea", color="#a54a4a"];
+  cf [label="./configure\n(autoconf)"];
+  mk [label="make"];
+  {rank=same; edge [style=invis]; us -> ko -> gp -> cf -> mk;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  us -> us1 -> us2 -> us3 -> us4 -> us5 -> us6 -> us7 -> us8 -> us9 -> us10 -> us11 -> us12;
+  ko -> ko1 -> ko2 -> ko3 -> ko4 -> ko5 -> ko6 -> ko7 -> ko8 -> ko9 -> ko10 -> ko11 -> ko12;
+  gp -> gp1 -> gp2 -> gp3 -> gp4 -> gp5 -> gp6 -> gp7 -> gp8 -> gp9 -> gp10 -> gp11 -> gp12;
+  cf -> cf1 -> cf2 -> cf3 -> cf4 -> cf5 -> cf6 -> cf7 -> cf8 -> cf9 -> cf10 -> cf11 -> cf12;
+  mk -> mk1 -> mk2 -> mk3 -> mk4 -> mk5 -> mk6 -> mk7 -> mk8 -> mk9 -> mk10 -> mk11 -> mk12;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; us1; ko1; gp1; cf1; mk1}  us1 -> ko1 [xlabel="1. GET .tar.xz, .tar.sign, sha256sums.asc"];
+  {rank=same; us2; ko2; gp2; cf2; mk2}  us2 -> gp2 [xlabel="2. fetch keys (WKD, keyserver)"];
+  {rank=same; us3; ko3; gp3; cf3; mk3}  us3 -> gp3 [xlabel="3. gpg --verify sha256sums.asc"];
+  {rank=same; us4; ko4; gp4; cf4; mk4}  gp4 -> us4 [xlabel="4. Good signature: autosigner B886 8C80 ...", style=dashed];
+  {rank=same; us5; ko5; gp5; cf5; mk5}  us5 -> gp5 [xlabel="5. sha256sum -c --ignore-missing"];
+  {rank=same; us6; ko6; gp6; cf6; mk6}  us6 -> gp6 [xlabel="6. xz -cd .tar.xz, gpg --verify .tar.sign -"];
+  {rank=same; us7; ko7; gp7; cf7; mk7}  gp7 -> us7 [xlabel="7. Good signature: Simon Horman E27C D9A1 ...", style=dashed];
+  {rank=same; us8; ko8; gp8; cf8; mk8}  us8 -> cf8 [xlabel="8. ./configure --prefix=/usr LDFLAGS=-static"];
+  {rank=same; us9; ko9; gp9; cf9; mk9}  cf9 -> us9 [xlabel="9. zlib yes, lzma yes, zstd no, xen no", style=dashed];
+  {rank=same; us10; ko10; gp10; cf10; mk10}  us10 -> mk10 [xlabel="10. make -j8"];
+  {rank=same; us11; ko11; gp11; cf11; mk11}  us11 -> mk11 [xlabel="11. make DESTDIR=$PWD/root install"];
+  {rank=same; us12; ko12; gp12; cf12; mk12}  mk12 -> us12 [xlabel="12. kexec, vmcore-dmesg, kexec_test, man pages", style=dashed];
+}

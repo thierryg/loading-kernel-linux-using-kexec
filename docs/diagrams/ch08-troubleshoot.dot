@@ -1,0 +1,25 @@
+// Chapter 8: triage flowchart for a kdump setup that does not produce a dump.
+digraph kdump_troubleshoot {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  start [label="No usable dump after a test crash", shape=oval, style="filled", fillcolor="#ffffff"];
+  q1 [label="kexec_crash_size > 0?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  f1 [label="Fix crashkernel= (Section 8.2):\nnot on the cmdline, too large for RAM,\nwrong range syntax, BLS entry not updated", fillcolor="#fdeaea", color="#a54a4a"];
+  q2 [label="kexec_crash_loaded = 1?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  f2 [label="Service failed to load (Section 8.4):\njournalctl -u kdump*, lockdown needs -s,\nunsigned kernel, initrd too large", fillcolor="#fdeaea", color="#a54a4a"];
+  q3 [label="Capture kernel\nprints on the console?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  f3 [label="Hang before console: earlyprintk,\nconsole= in KDUMP cmdline, IOMMU/irqpoll,\ncrash_kexec_post_notifiers, firmware NMI", fillcolor="#fdeaea", color="#a54a4a"];
+  q4 [label="Capture boot reaches\nthe dump script?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  f4 [label="OOM or panic in capture kernel:\nraise crashkernel=, trim drivers,\nnr_cpus=1, smaller initramfs", fillcolor="#fdeaea", color="#a54a4a"];
+  q5 [label="Dump written\ncompletely?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  f5 [label="Target problem: disk/NFS/SSH missing\nfrom initramfs, no network, full disk,\nLUKS keys (CRASH_DM_CRYPT)", fillcolor="#fdeaea", color="#a54a4a"];
+  ok [label="Analyze with crash (Section 8.6)", shape=oval, style="filled", fillcolor="#e6f4e6", color="#4a8a4a"];
+  start -> q1;
+  q1 -> f1 [label=" no"];  q1 -> q2 [label=" yes"];
+  q2 -> f2 [label=" no"];  q2 -> q3 [label=" yes"];
+  q3 -> f3 [label=" no"];  q3 -> q4 [label=" yes"];
+  q4 -> f4 [label=" no"];  q4 -> q5 [label=" yes"];
+  q5 -> f5 [label=" no"];  q5 -> ok [label=" yes"];
+}

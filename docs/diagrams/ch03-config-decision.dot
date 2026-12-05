@@ -1,0 +1,37 @@
+digraph kexec_config_decision {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start [label="Which kexec options\ndo I need?", shape=oval, style="filled", fillcolor="#ffffff"];
+  base  [label="Always: KEXEC_FILE (and/or KEXEC)\nRELOCATABLE; RANDOMIZE_BASE is fine\nfragment: kexec.config"];
+  q1    [label="Secure Boot, lockdown\nor signed kernels only?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  sec   [label="KEXEC_SIG (+ _FORCE on x86),\nKEXEC_BZIMAGE_VERIFY_SIG / KEXEC_IMAGE_VERIFY_SIG,\nSECURITY_LOCKDOWN_LSM, INTEGRITY_PLATFORM_KEYRING\nfragment: kexec-secure.config", fillcolor="#fdeaea", color="#a54a4a"];
+  q2    [label="Crash dumps\n(kdump)?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  q3    [label="Same kernel for\ncapture?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  kd    [label="Production kernel: CRASH_DUMP, PROC_VMCORE,\nCRASH_HOTPLUG, PROC_VMCORE_DEVICE_DUMP\nfragment: kdump.config"];
+  cap   [label="Dedicated capture kernel:\nCRASH_DUMP, PROC_VMCORE, minimal drivers\nfragment: kdump-capture.config"];
+  q4    [label="Preserve state across\nkexec (live update)?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  kho   [label="KEXEC_HANDOVER, LIVEUPDATE,\nLIVEUPDATE_MEMFD (x86_64, arm64)\nfragment: kho.config", fillcolor="#e6f4e6", color="#4a8a4a"];
+  q5    [label="Jump back to the\nold kernel?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  jump  [label="KEXEC_JUMP\n(x86 and sh only; needs HIBERNATION)"];
+  build [label="Merge fragments, build, test in QEMU\n(Section 3.7, Chapter 12)", shape=oval, style="filled", fillcolor="#ffffff"];
+
+  start -> base -> q1;
+  q1 -> sec [label=" yes"];
+  q1 -> q2 [label=" no"];
+  sec -> q2;
+  q2 -> kd [label=" yes"];
+  q2 -> q4 [label=" no"];
+  kd -> q3;
+  q3 -> q4 [label=" yes"];
+  q3 -> cap [label=" no"];
+  cap -> q4;
+  q4 -> kho [label=" yes"];
+  q4 -> q5 [label=" no"];
+  kho -> q5;
+  q5 -> jump [label=" yes"];
+  q5 -> build [label=" no"];
+  jump -> build;
+}

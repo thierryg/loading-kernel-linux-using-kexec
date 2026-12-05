@@ -1,0 +1,35 @@
+// Chapter 5: kexec -l then kexec -e inside kexec-tools 2.0.32 (classic -c path, with the file path noted).
+digraph kexec_tools_internals_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  // participants
+  usr [label="User"];
+  main [label="kexec main()\n(kexec.c)"];
+  ft [label="file_type[]\nprobe/load"];
+  pur [label="purgatory\n(ELF, user space)"];
+  krn [label="kernel\n(syscalls)"];
+  {rank=same; edge [style=invis]; usr -> main -> ft -> pur -> krn;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  usr -> usr_1 -> usr_2 -> usr_3 -> usr_4 -> usr_5 -> usr_6 -> usr_7 -> usr_8 -> usr_9 -> usr_10;
+  main -> main_1 -> main_2 -> main_3 -> main_4 -> main_5 -> main_6 -> main_7 -> main_8 -> main_9 -> main_10;
+  ft -> ft_1 -> ft_2 -> ft_3 -> ft_4 -> ft_5 -> ft_6 -> ft_7 -> ft_8 -> ft_9 -> ft_10;
+  pur -> pur_1 -> pur_2 -> pur_3 -> pur_4 -> pur_5 -> pur_6 -> pur_7 -> pur_8 -> pur_9 -> pur_10;
+  krn -> krn_1 -> krn_2 -> krn_3 -> krn_4 -> krn_5 -> krn_6 -> krn_7 -> krn_8 -> krn_9 -> krn_10;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; usr_1; main_1; ft_1; pur_1; krn_1}  usr_1 -> main_1 [xlabel="1. kexec -c -l bzImage --initrd=... --append=..."];
+  {rank=same; usr_2; main_2; ft_2; pur_2; krn_2}  main_2 -> ft_2 [xlabel="2. slurp_decompress_file(), probe each type"];
+  {rank=same; usr_3; main_3; ft_3; pur_3; krn_3}  ft_3 -> main_3 [xlabel="3. first match: bzImage64", style=dashed];
+  {rank=same; usr_4; main_4; ft_4; pur_4; krn_4}  main_4 -> ft_4 [xlabel="4. bzImage64_load(): setup + kernel + initrd segments"];
+  {rank=same; usr_5; main_5; ft_5; pur_5; krn_5}  ft_5 -> pur_5 [xlabel="5. elf_rel_load(): relocate purgatory"];
+  {rank=same; usr_6; main_6; ft_6; pur_6; krn_6}  main_6 -> pur_6 [xlabel="6. sha256 of segments into sha256_regions/digest"];
+  {rank=same; usr_7; main_7; ft_7; pur_7; krn_7}  main_7 -> krn_7 [xlabel="7. kexec_load(entry, nr_segments, segments, flags)"];
+  {rank=same; usr_8; main_8; ft_8; pur_8; krn_8}  krn_8 -> main_8 [xlabel="8. 0 (kexec_loaded = 1)", style=dashed];
+  {rank=same; usr_9; main_9; ft_9; pur_9; krn_9}  usr_9 -> main_9 [xlabel="9. kexec -e"];
+  {rank=same; usr_10; main_10; ft_10; pur_10; krn_10}  main_10 -> krn_10 [xlabel="10. sync(), ifdown(), reboot(LINUX_REBOOT_CMD_KEXEC)"];
+}

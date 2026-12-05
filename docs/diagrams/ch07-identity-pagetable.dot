@@ -1,0 +1,21 @@
+// Chapter 7: page tables used by relocate_kernel on x86_64 (machine_kexec_prepare / init_pgtable).
+digraph identity_pagetable {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  cr3 [label="CR3 = kexec_pa_table_page\n(image->arch.pgd, allocated as control pages)"];
+  pgd [label="PGD (level 4 or 5)", shape=box];
+  idm [label="Identity map (VA == PA), large pages\nkernel_ident_mapping_init() for:"];
+  r1  [label="all pfn_mapped RAM ranges"];
+  r2  [label="every segment's mem..mem+memsz\n(even outside max_pfn)"];
+  r3  [label="EFI system table, ACPI tables,\nMMIO serial (earlyprintk debug)"];
+  tr  [label="Transition mapping\ninit_transition_pgtable():\nkernel VA of relocate_kernel -\> control page PA"];
+  ctl [label="control page: relocate_kernel, identity_mapped,\nswap_pages, debug GDT/IDT; stack at page end", fillcolor="#f7f1e3", color="#b5852b"];
+  flow [label="relocate_kernel runs at its kernel VA, loads CR3,\njumps to identity_mapped (PA), clears CR4.PGE,\ncopies pages, then ret to purgatory", fillcolor="#e6f4e6", color="#4a8a4a"];
+  cr3 -> pgd;
+  pgd -> idm;
+  idm -> r1; idm -> r2; idm -> r3;
+  pgd -> tr -> ctl;
+  ctl -> flow [style=dashed];
+}

@@ -1,0 +1,32 @@
+// Diagnostic flowchart for kexec failures: a vertical spine of questions, each with one fix box.
+digraph diag_flow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  node [shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  q1 [label="Load fails with\n'Operation not permitted'?"];
+  q2 [label="Load fails with 'Key was rejected',\n'Required key not available'\nor 'No data available'?"];
+  q3 [label="Load fails with another\nmessage?"];
+  q4 [label="'kexec -e' or systemctl kexec\nrefuses to run?"];
+  q5 [label="No output at all\nfrom the new kernel?"];
+  q6 [label="Devices, display or EFI\nmisbehave after kexec?"];
+  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5"];
+  a1 [label="root / CAP_SYS_BOOT, kexec_load_disabled,\nkexec_load_limit_*, lockdown (dmesg 'Lockdown: kexec')\n-> kexec -s with a signed image"];
+  a2 [label="KEXEC_SIG_FORCE or IMA policy: sign the image\nwith a trusted key (builtin, secondary,\nplatform = db/MOK); sbverify"];
+  a3 [label="File type, memory hole, crashkernel= size,\nDTB, Xen -> Table 13.1"];
+  a4 [label="'Nothing has been loaded!' or systemd: no default\nentry / ESP not found -> load explicitly first"];
+  a5 [label="Hang after 'Starting new kernel': earlycon,\nearlyprintk, console=; purgatory sha256 loop;\nnokaslr; switch -s and -c"];
+  a6 [label="reset_devices, unbind drivers, IOMMU,\nnomodeset for GPUs, same EFI setup;\nfall back to a cold reboot"];
+  start [label="kexec does not work", shape=oval, style="filled", fillcolor="#ffffff"];
+  okn   [label="Validate the new kernel\n(Section 12.5)", shape=oval, style="filled", fillcolor="#ffffff"];
+  {rank=same; q1; a1} {rank=same; q2; a2} {rank=same; q3; a3}
+  {rank=same; q4; a4} {rank=same; q5; a5} {rank=same; q6; a6}
+  start -> q1;
+  q1 -> a1 [label=" yes"]; q1 -> q2 [label=" no"];
+  q2 -> a2 [label=" yes"]; q2 -> q3 [label=" no"];
+  q3 -> a3 [label=" yes"]; q3 -> q4 [label=" no"];
+  q4 -> a4 [label=" yes"]; q4 -> q5 [label=" no"];
+  q5 -> a5 [label=" yes"]; q5 -> q6 [label=" no"];
+  q6 -> a6 [label=" yes"]; q6 -> okn [label=" no"];
+}

@@ -1,0 +1,35 @@
+// Sequence diagram: scripts/kexec-qemu-test.sh in kdump mode (--mode kdump).
+digraph kexec_qemu_test_kdump {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  // participants
+  sc [label="kexec-qemu-test.sh\n(host)"];
+  qm [label="QEMU\n(KVM or TCG)"];
+  ka [label="kernel A + init\n(stage 1)"];
+  kc [label="capture kernel + init\n(stage 2)"];
+  lg [label="serial console log\n(host timestamps)", fillcolor="#f7f1e3"];
+  {rank=same; edge [style=invis]; sc -> qm -> ka -> kc -> lg;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  sc -> s1 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 -> s8 -> s9 -> s10;
+  qm -> q1 -> q2 -> q3 -> q4 -> q5 -> q6 -> q7 -> q8 -> q9 -> q10;
+  ka -> a1 -> a2 -> a3 -> a4 -> a5 -> a6 -> a7 -> a8 -> a9 -> a10;
+  kc -> c1 -> c2 -> c3 -> c4 -> c5 -> c6 -> c7 -> c8 -> c9 -> c10;
+  lg -> l1 -> l2 -> l3 -> l4 -> l5 -> l6 -> l7 -> l8 -> l9 -> l10;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; s1; q1; a1; c1; l1}  s1 -> q1 [xlabel="1. initramfs (busybox, static kexec, B);\n-append crashkernel=128M kxstage=1"];
+  {rank=same; s2; q2; a2; c2; l2}  q2 -> a2 [xlabel="2. boot kernel A"];
+  {rank=same; s3; q3; a3; c3; l3}  a3 -> c3 [xlabel="3. kexec -p B --initrd\n--append \"... irqpoll nr_cpus=1 reset_devices\""];
+  {rank=same; s4; q4; a4; c4; l4}  a4 -> l4 [xlabel="4. KXT: kexec_crash_loaded=1", style=dashed];
+  {rank=same; s5; q5; a5; c5; l5}  a5 -> c5 [xlabel="5. echo c > /proc/sysrq-trigger:\npanic, jump to the capture kernel", color="#a54a4a"];
+  {rank=same; s6; q6; a6; c6; l6}  c6 -> l6 [xlabel="6. KXT: vmcore size", style=dashed];
+  {rank=same; s7; q7; a7; c7; l7}  c7 -> l7 [xlabel="7. vmcore-dmesg /proc/vmcore:\n\"sysrq: Trigger a crash\"", style=dashed];
+  {rank=same; s8; q8; a8; c8; l8}  c8 -> q8 [xlabel="8. poweroff -f"];
+  {rank=same; s9; q9; a9; c9; l9}  q9 -> s9 [xlabel="9. QEMU exits (or timeout)", style=dashed];
+  {rank=same; s10; q10; a10; c10; l10}  l10 -> s10 [xlabel="10. parse KXT lines and timings;\nprint PASS or FAIL, exit 0 or 1", style=dashed];
+}

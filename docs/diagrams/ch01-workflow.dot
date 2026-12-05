@@ -1,0 +1,31 @@
+digraph kexec_workflow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start   [label="Start", shape=oval, style="filled", fillcolor="#ffffff"];
+  choose  [label="1. Choose the target kernel\ninstalled kernel, custom build, or UKI\n(Sections 1.4, 5.1)"];
+  prereq  [label="2. Check prerequisites\nCONFIG_KEXEC / CONFIG_KEXEC_FILE, kexec-tools,\nkexec_load_disabled (Chapters 3-4)"];
+  sb      [label="Secure Boot or\nlockdown active?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  signed  [label="Use kexec_file_load (kexec -s)\nwith a kernel signed by a trusted key\n(Chapter 9)", fillcolor="#fdeaea", color="#a54a4a"];
+  any     [label="kexec -s, or kexec -c if the\nimage format needs the classic call\n(Section 2.5)"];
+  load    [label="3. Load\nkexec -l / -s IMAGE --initrd=... --reuse-cmdline\ncheck /sys/kernel/kexec_loaded = 1 (Chapter 5)"];
+  exec    [label="4. Graceful exec\nsystemctl kexec: services stopped, file systems\nunmounted, devices shut down (Chapter 6)"];
+  verify  [label="5. Verify\nuname -r, /proc/cmdline, dmesg, journal\n(Section 1.4)"];
+  ok      [label="Booted\ncorrectly?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  trouble [label="Troubleshoot\ncold reboot, then Chapter 13", fillcolor="#fdeaea", color="#a54a4a"];
+  kdump   [label="6. Optional: set up kdump\ncrashkernel=, kexec -p, test in QEMU\n(Chapters 8, 12)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  done    [label="Done", shape=oval, style="filled", fillcolor="#ffffff"];
+
+  start -> choose -> prereq -> sb;
+  sb -> signed [label=" yes"];
+  sb -> any [label=" no"];
+  signed -> load;
+  any -> load;
+  load -> exec -> verify -> ok;
+  ok -> kdump [label=" yes"];
+  ok -> trouble [label=" no"];
+  trouble -> choose [style=dashed, label=" fix and retry"];
+  kdump -> done;
+}

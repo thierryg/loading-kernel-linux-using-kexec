@@ -1,0 +1,35 @@
+// Chapter 6: systemctl soft-reboot restarts user space only; the kernel keeps running.
+digraph soft_reboot_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  // participants
+  usr [label="User"];
+  sc [label="systemctl"];
+  pid1 [label="systemd\n(PID 1)"];
+  svc [label="services"];
+  root [label="root fs or\n/run/nextroot"];
+  krn [label="kernel\n(unchanged)", fillcolor="#f7f1e3"];
+  {rank=same; edge [style=invis]; usr -> sc -> pid1 -> svc -> root -> krn;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  usr -> usr_1 -> usr_2 -> usr_3 -> usr_4 -> usr_5 -> usr_6 -> usr_7 -> usr_8;
+  sc -> sc_1 -> sc_2 -> sc_3 -> sc_4 -> sc_5 -> sc_6 -> sc_7 -> sc_8;
+  pid1 -> pid1_1 -> pid1_2 -> pid1_3 -> pid1_4 -> pid1_5 -> pid1_6 -> pid1_7 -> pid1_8;
+  svc -> svc_1 -> svc_2 -> svc_3 -> svc_4 -> svc_5 -> svc_6 -> svc_7 -> svc_8;
+  root -> root_1 -> root_2 -> root_3 -> root_4 -> root_5 -> root_6 -> root_7 -> root_8;
+  krn -> krn_1 -> krn_2 -> krn_3 -> krn_4 -> krn_5 -> krn_6 -> krn_7 -> krn_8;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; usr_1; sc_1; pid1_1; svc_1; root_1; krn_1}  usr_1 -> sc_1 [xlabel="1. systemctl soft-reboot"];
+  {rank=same; usr_2; sc_2; pid1_2; svc_2; root_2; krn_2}  sc_2 -> pid1_2 [xlabel="2. start soft-reboot.target"];
+  {rank=same; usr_3; sc_3; pid1_3; svc_3; root_3; krn_3}  pid1_3 -> svc_3 [xlabel="3. stop units (normal shutdown transaction)"];
+  {rank=same; usr_4; sc_4; pid1_4; svc_4; root_4; krn_4}  pid1_4 -> svc_4 [xlabel="4. SIGTERM, then SIGKILL to leftovers"];
+  {rank=same; usr_5; sc_5; pid1_5; svc_5; root_5; krn_5}  pid1_5 -> root_5 [xlabel="5. /run/nextroot exists? switch root to it"];
+  {rank=same; usr_6; sc_6; pid1_6; svc_6; root_6; krn_6}  pid1_6 -> krn_6 [xlabel="6. execve(systemd): PID 1 re-executes, kernel untouched"];
+  {rank=same; usr_7; sc_7; pid1_7; svc_7; root_7; krn_7}  pid1_7 -> svc_7 [xlabel="7. start default.target again"];
+  {rank=same; usr_8; sc_8; pid1_8; svc_8; root_8; krn_8}  krn_8 -> usr_8 [xlabel="no reboot(): same kernel, same uptime", style=dashed];
+}

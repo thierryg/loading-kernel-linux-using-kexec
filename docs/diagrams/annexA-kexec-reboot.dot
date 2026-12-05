@@ -1,0 +1,41 @@
+digraph kexec_reboot {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start    [label="kexec-reboot.sh", shape=oval, style="filled", fillcolor="#ffffff"];
+  status   [label="--status / --unload\nprint kexec state, or kexec -u"];
+  select   [label="1. Select the kernel\n--kernel / --release / --uki, or --default:\nBLS entry, grubby, newest /boot/vmlinuz-*\n+ initrd by distribution naming"];
+  pre      [label="2. Preflight\nkexec binary, root, CONFIG_KEXEC / KEXEC_FILE / KEXEC_SIG(_FORCE),\nkexec_load_disabled, kexec_load_limit_reboot,\nlockdown, Secure Boot, files, PE signature, DTB"];
+  ok       [label="Any FAIL?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  refuse   [label="Refuse: nothing loaded\n(exit 1; dry run prints the plan)", shape=oval, style="filled", fillcolor="#fdeaea", color="#a54a4a"];
+  method   [label="Lockdown, KEXEC_SIG_FORCE,\nUKI or Secure Boot?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  file     [label="kexec -s\n(kexec_file_load, signature checked)"];
+  classic  [label="kexec -c or -a\n(--classic, or auto: file first,\nclassic as a fallback)"];
+  load     [label="3. Load\nkexec -l IMAGE --initrd= --command-line=\n(reused /proc/cmdline, --cmdline, --append or UKI .cmdline)"];
+  verify   [label="4. Verify\n/sys/kernel/kexec_loaded = 1"];
+  act      [label="--exec --yes?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  done     [label="Loaded; reboot later\n(--exec --yes or systemctl kexec)", shape=oval, style="filled", fillcolor="#e6f4e6", color="#4a8a4a"];
+  pid1     [label="PID 1 is systemd?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  sysd     [label="systemctl kexec\nclean shutdown of all services,\nthen jump into the new kernel", shape=oval, style="filled", fillcolor="#e6f4e6", color="#4a8a4a"];
+  direct   [label="--force-direct?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  kexece   [label="sync + kexec -e\n(loud warning: services not stopped)", shape=oval, style="filled", fillcolor="#fdeaea", color="#a54a4a"];
+  stop     [label="Refuse: use the init system's\nkexec integration", shape=oval, style="filled", fillcolor="#fdeaea", color="#a54a4a"];
+
+  start -> status [style=dashed, label=" --status\n --unload"];
+  start -> select -> pre -> ok;
+  ok -> refuse [label=" yes"];
+  ok -> method [label=" no"];
+  method -> file [label=" yes"];
+  method -> classic [label=" no"];
+  file -> load;
+  classic -> load;
+  load -> verify -> act;
+  act -> done [label=" no"];
+  act -> pid1 [label=" yes"];
+  pid1 -> sysd [label=" yes"];
+  pid1 -> direct [label=" no"];
+  direct -> kexece [label=" yes"];
+  direct -> stop [label=" no"];
+}

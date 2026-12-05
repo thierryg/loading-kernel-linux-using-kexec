@@ -1,0 +1,32 @@
+// Chapter 5: how --reuse-cmdline builds the next command line (kexec-tools 2.0.32).
+digraph reuse_cmdline_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  // participants
+  usr [label="User"];
+  ld [label="bzImage64 loader\n(option parser)"];
+  gcl [label="get_command_line()\n(kexec.c)"];
+  proc [label="/proc/cmdline"];
+  krn [label="kernel"];
+  {rank=same; edge [style=invis]; usr -> ld -> gcl -> proc -> krn;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  usr -> usr_1 -> usr_2 -> usr_3 -> usr_4 -> usr_5 -> usr_6 -> usr_7;
+  ld -> ld_1 -> ld_2 -> ld_3 -> ld_4 -> ld_5 -> ld_6 -> ld_7;
+  gcl -> gcl_1 -> gcl_2 -> gcl_3 -> gcl_4 -> gcl_5 -> gcl_6 -> gcl_7;
+  proc -> proc_1 -> proc_2 -> proc_3 -> proc_4 -> proc_5 -> proc_6 -> proc_7;
+  krn -> krn_1 -> krn_2 -> krn_3 -> krn_4 -> krn_5 -> krn_6 -> krn_7;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; usr_1; ld_1; gcl_1; proc_1; krn_1}  usr_1 -> ld_1 [xlabel="1. --reuse-cmdline --append='quiet'"];
+  {rank=same; usr_2; ld_2; gcl_2; proc_2; krn_2}  ld_2 -> gcl_2 [xlabel="2. OPT_REUSE_CMDLINE"];
+  {rank=same; usr_3; ld_3; gcl_3; proc_3; krn_3}  gcl_3 -> proc_3 [xlabel="3. slurp_proc_file()"];
+  {rank=same; usr_4; ld_4; gcl_4; proc_4; krn_4}  proc_4 -> gcl_4 [xlabel="4. 'BOOT_IMAGE=/vmlinuz-X root=UUID=... crashkernel=...'", style=dashed];
+  {rank=same; usr_5; ld_5; gcl_5; proc_5; krn_5}  gcl_5 -> ld_5 [xlabel="5. strip newline, remove_parameter(BOOT_IMAGE), and crashkernel with -p", style=dashed];
+  {rank=same; usr_6; ld_6; gcl_6; proc_6; krn_6}  ld_6 -> usr_6 [xlabel="6. concat_cmdline(old, append): 'root=UUID=... quiet'", style=dashed];
+  {rank=same; usr_7; ld_7; gcl_7; proc_7; krn_7}  ld_7 -> krn_7 [xlabel="7. kexec_file_load(..., cmdline) or kexec_load (boot_params)"];
+}

@@ -1,0 +1,30 @@
+// Chapter 5: the load / check / exec / verify cycle with kexec-tools.
+digraph kexec_workflow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  start  [label="Start\n(root shell)", shape=oval, style="filled", fillcolor="#ffffff"];
+  pick   [label="1. Pick kernel + initrd + command line\n/boot/vmlinuz-REL, /boot/initrd.img-REL,\n--reuse-cmdline [--append=...] or --command-line=..."];
+  load   [label="2. Load\nkexec -l KERNEL --initrd=FILE ...\n(-s kexec_file_load, -c kexec_load, default: auto)"];
+  ok     [label="Load\nsucceeded?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  fix    [label="Read the error:\nEPERM = lockdown or kexec_load_disabled,\nENOEXEC/EINVAL = image format,\nEKEYREJECTED = signature (Chapter 13)", fillcolor="#fdeaea", color="#a54a4a"];
+  check  [label="3. Check\ncat /sys/kernel/kexec_loaded  (1)\nkexec -S -l; echo $?  (1)"];
+  how    [label="Clean shutdown\nwanted?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  graceful [label="4a. systemctl kexec\n(services stopped, file systems unmounted,\nthen systemd-shutdown calls reboot(KEXEC))"];
+  direct [label="4b. kexec -e\n(sync + ifdown only, no service stop;\nlab machines, initramfs, rescue)"];
+  verify [label="5. Verify in the new kernel\nuname -r, cat /proc/cmdline,\ndmesg, systemd-analyze"];
+  unload [label="Changed your mind?\nkexec -u  (kexec -p -u for kdump)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  stop   [label="Done", shape=oval, style="filled", fillcolor="#ffffff"];
+  start -> pick -> load -> ok;
+  ok -> fix [label=" no"];
+  fix -> pick [style=dashed, label=" adjust"];
+  ok -> check [label=" yes"];
+  check -> unload [style=dashed];
+  check -> how;
+  how -> graceful [label=" yes\n (production)"];
+  how -> direct [label=" no"];
+  graceful -> verify;
+  direct -> verify;
+  verify -> stop;
+}

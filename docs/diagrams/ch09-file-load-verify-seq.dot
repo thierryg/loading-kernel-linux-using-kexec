@@ -1,0 +1,35 @@
+// Chapter 9: signature checks performed by kexec_file_load() in 7.3.7 (kernel/kexec_file.c).
+digraph file_load_verify_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  us  [label="kexec -s\n(user space)"];
+  sc  [label="kexec_file_load()\nkernel/kexec_file.c"];
+  lsm [label="LSM + IMA hooks\n(kernel_read_file)"];
+  ar  [label="arch loader\n(bzImage64,\narm64 Image)"];
+  pe  [label="verify_pefile_signature()\n(PKCS#7)"];
+  kr  [label="Keyrings\nsecondary, then\nplatform", fillcolor="#f7f1e3"];
+  {rank=same; edge [style=invis]; us -> sc -> lsm -> ar -> pe -> kr;}
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  us  -> u1 -> u2 -> u3 -> u4 -> u5 -> u6 -> u7 -> u8 -> u9 -> u10 -> u11;
+  sc  -> s1 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 -> s8 -> s9 -> s10 -> s11;
+  lsm -> l1 -> l2 -> l3 -> l4 -> l5 -> l6 -> l7 -> l8 -> l9 -> l10 -> l11;
+  ar  -> a1 -> a2 -> a3 -> a4 -> a5 -> a6 -> a7 -> a8 -> a9 -> a10 -> a11;
+  pe  -> p1 -> p2 -> p3 -> p4 -> p5 -> p6 -> p7 -> p8 -> p9 -> p10 -> p11;
+  kr  -> k1 -> k2 -> k3 -> k4 -> k5 -> k6 -> k7 -> k8 -> k9 -> k10 -> k11;
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; u1; s1; l1; a1; p1; k1}  u1 -> s1 [xlabel="1. kernel_fd, initrd_fd, cmdline, flags"];
+  {rank=same; u2; s2; l2; a2; p2; k2}  s2 -> u2 [xlabel="2. EPERM if !CAP_SYS_BOOT, disabled, limit 0", style=dashed];
+  {rank=same; u3; s3; l3; a3; p3; k3}  s3 -> l3 [xlabel="3. kernel_read_file(READING_KEXEC_IMAGE)"];
+  {rank=same; u4; s4; l4; a4; p4; k4}  l4 -> s4 [xlabel="4. SELinux, LoadPin, IPE, IMA appraise", style=dashed];
+  {rank=same; u5; s5; l5; a5; p5; k5}  s5 -> a5 [xlabel="5. probe() then verify_sig()"];
+  {rank=same; u6; s6; l6; a6; p6; k6}  a6 -> p6 [xlabel="6. kexec_kernel_verify_pe_sig()"];
+  {rank=same; u7; s7; l7; a7; p7; k7}  p7 -> k7 [xlabel="7. VERIFY_USE_SECONDARY_KEYRING"];
+  {rank=same; u8; s8; l8; a8; p8; k8}  k8 -> p8 [xlabel="8. -ENOKEY? retry PLATFORM keyring", style=dashed];
+  {rank=same; u9; s9; l9; a9; p9; k9}  p9 -> s9 [xlabel="9. 0, -ENODATA, -ENOKEY, -EKEYREJECTED", style=dashed];
+  {rank=same; u10; s10; l10; a10; p10; k10}  s10 -> l10 [xlabel="10. fail: sig_enforce? else lockdown check"];
+  {rank=same; u11; s11; l11; a11; p11; k11}  s11 -> u11 [xlabel="11. 0, or errno (EPERM under lockdown)", style=dashed];
+}

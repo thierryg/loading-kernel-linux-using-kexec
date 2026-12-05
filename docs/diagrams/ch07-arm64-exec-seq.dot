@@ -1,0 +1,35 @@
+// Chapter 7: arm64 exec path, machine_kexec to the new kernel with the DTB address in x0.
+digraph arm64_exec_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  // participants
+  kk [label="kernel_kexec()"];
+  mk [label="machine_kexec()\n(arm64)"];
+  csr [label="cpu_soft_restart\n(idmap)"];
+  rel [label="arm64_relocate_\nnew_kernel"];
+  pg [label="purgatory\n(kexec_load only)", fillcolor="#f7f1e3"];
+  nk [label="new kernel\n(Image)"];
+  {rank=same; edge [style=invis]; kk -> mk -> csr -> rel -> pg -> nk;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  kk -> kk_1 -> kk_2 -> kk_3 -> kk_4 -> kk_5 -> kk_6 -> kk_7 -> kk_8;
+  mk -> mk_1 -> mk_2 -> mk_3 -> mk_4 -> mk_5 -> mk_6 -> mk_7 -> mk_8;
+  csr -> csr_1 -> csr_2 -> csr_3 -> csr_4 -> csr_5 -> csr_6 -> csr_7 -> csr_8;
+  rel -> rel_1 -> rel_2 -> rel_3 -> rel_4 -> rel_5 -> rel_6 -> rel_7 -> rel_8;
+  pg -> pg_1 -> pg_2 -> pg_3 -> pg_4 -> pg_5 -> pg_6 -> pg_7 -> pg_8;
+  nk -> nk_1 -> nk_2 -> nk_3 -> nk_4 -> nk_5 -> nk_6 -> nk_7 -> nk_8;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; kk_1; mk_1; csr_1; rel_1; pg_1; nk_1}  kk_1 -> mk_1 [xlabel="1. machine_kexec(kimage); other CPUs already offline"];
+  {rank=same; kk_2; mk_2; csr_2; rel_2; pg_2; nk_2}  mk_2 -> csr_2 [xlabel="2a. head & IND_DONE (no relocation): cpu_install_idmap()"];
+  {rank=same; kk_3; mk_3; csr_3; rel_3; pg_3; nk_3}  csr_3 -> nk_3 [xlabel="3a. MMU off, x0 = dtb_mem, br kimage->start"];
+  {rank=same; kk_4; mk_4; csr_4; rel_4; pg_4; nk_4}  mk_4 -> rel_4 [xlabel="2b. otherwise: cpu_install_ttbr0(idmap), kernel_reloc(kimage)"];
+  {rank=same; kk_5; mk_5; csr_5; rel_5; pg_5; nk_5}  rel_5 -> nk_5 [xlabel="3b. copy pages with MMU on (linear-map copy, ttbr1)", style=dashed];
+  {rank=same; kk_6; mk_6; csr_6; rel_6; pg_6; nk_6}  rel_6 -> nk_6 [xlabel="4b. MMU off (SCTLR_EL1), x0 = dtb, br x28 (kexec_file_load)"];
+  {rank=same; kk_7; mk_7; csr_7; rel_7; pg_7; nk_7}  rel_7 -> pg_7 [xlabel="4c. kexec_load: br to purgatory (entry and DTB set by kexec-tools)"];
+  {rank=same; kk_8; mk_8; csr_8; rel_8; pg_8; nk_8}  pg_8 -> nk_8 [xlabel="5c. x0 = DTB, jump to Image entry"];
+}

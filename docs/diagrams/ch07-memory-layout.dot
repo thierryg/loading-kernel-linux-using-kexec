@@ -1,0 +1,24 @@
+// Chapter 7: physical memory during a kexec_file_load on a 2 GiB x86_64 QEMU guest (addresses from the Chapter 5 runs).
+digraph memory_layout {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB; newrank=true;
+  node [width=3.4];
+  subgraph cluster_ram {
+    label="Physical RAM (top = high addresses)"; fontname="DejaVu Sans"; fontsize=10; color="#9fb3d1"; style="rounded";
+    top   [label="0x7ffe0000: end of RAM (e820 reserved above)", fillcolor="#ffffff"];
+    pur   [label="DESTINATION: purgatory\n0x7ffdb000, memsz 0x5000", fillcolor="#e6f4e6", color="#4a8a4a"];
+    bp    [label="DESTINATION: boot_params + cmdline + setup_data\n0x7ffd9000, memsz 0x2000", fillcolor="#e6f4e6", color="#4a8a4a"];
+    kern  [label="DESTINATION: new kernel (bzImage payload)\n0x7d400000, memsz 0x2b59000 (init_size)", fillcolor="#e6f4e6", color="#4a8a4a"];
+    ird   [label="DESTINATION: initrd\n0x7d22d000, memsz 0x1d3000", fillcolor="#e6f4e6", color="#4a8a4a"];
+    crash [label="Crash kernel region (crashkernel=256M)\n0x69000000-0x78ffffff: kdump segments\nare written here directly, no copy", fillcolor="#fdeaea", color="#a54a4a"];
+    free  [label="Ordinary RAM used by the running kernel:\nSOURCE pages (copies of every segment),\nindirection pages, control page, swap page", fillcolor="#f7f1e3", color="#b5852b"];
+    run   [label="Running kernel image (KASLR: e.g. 0x27e00000)\nKernel code / Kernel data in /proc/iomem"];
+    low   [label="0x100000 and below: low memory, BIOS/EFI areas", fillcolor="#ffffff"];
+    top -> pur -> bp -> kern -> ird -> crash -> free -> run -> low [style=invis];
+  }
+  ctl [label="Control page (KEXEC_CONTROL_PAGE_SIZE = 4096)\nrelocate_kernel code + data, stack at its end;\nidentity page table built by init_pgtable()", width=3.2];
+  ctl -> free [style=dashed, label=" allocated from"];
+  free -> kern [style=dashed, constraint=false, label=" swap_pages copies\n source to destination"];
+}

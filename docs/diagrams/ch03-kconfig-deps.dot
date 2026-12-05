@@ -1,0 +1,61 @@
+// Illustration: dependencies between the kexec, kdump and live update Kconfig options (Linux 7.3.7).
+digraph kconfig_deps {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=LR;
+  nodesep=0.2; ranksep=0.6;
+
+  legend [shape=plaintext, style="", label="solid arrow: depends on\ndashed arrow: selects", fontsize=9];
+
+  ak  [label="ARCH_SUPPORTS_KEXEC", fillcolor="#f7f1e3", color="#b5852b"];
+  akf [label="ARCH_SUPPORTS_KEXEC_FILE", fillcolor="#f7f1e3", color="#b5852b"];
+  akh [label="ARCH_SUPPORTS_KEXEC_HANDOVER\n(x86_64, arm64)", fillcolor="#f7f1e3", color="#b5852b"];
+  hib [label="HIBERNATION", fillcolor="#ffffff"];
+  dmc [label="DM_CRYPT, KEYS", fillcolor="#ffffff"];
+  pe  [label="SIGNED_PE_FILE_VERIFICATION\n(+ EFI on arm64)", fillcolor="#ffffff"];
+
+  kexec [label="KEXEC\n(kexec_load)"];
+  kfile [label="KEXEC_FILE\n(kexec_file_load)"];
+  core  [label="KEXEC_CORE\n(kimage, machine_kexec,\n/sys/kernel/kexec_*)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  jump  [label="KEXEC_JUMP\n(x86, sh)"];
+  sig   [label="KEXEC_SIG", fillcolor="#fdeaea", color="#a54a4a"];
+  sigf  [label="KEXEC_SIG_FORCE\n(x86)", fillcolor="#fdeaea", color="#a54a4a"];
+  bzv   [label="KEXEC_BZIMAGE_VERIFY_SIG\n(x86)", fillcolor="#fdeaea", color="#a54a4a"];
+  imv   [label="KEXEC_IMAGE_VERIFY_SIG\n(arm64)", fillcolor="#fdeaea", color="#a54a4a"];
+  crash [label="CRASH_DUMP"];
+  res   [label="CRASH_RESERVE\nVMCORE_INFO"];
+  vmc   [label="PROC_VMCORE\n(default y)"];
+  vmd   [label="PROC_VMCORE_\nDEVICE_DUMP"];
+  hot   [label="CRASH_HOTPLUG (default y)\nCRASH_MAX_MEMORY_RANGES"];
+  dmcr  [label="CRASH_DM_CRYPT"];
+  kho   [label="KEXEC_HANDOVER\n(+ _DEBUG, _DEBUGFS,\n_ENABLE_DEFAULT)"];
+  luo   [label="LIVEUPDATE\n(+ LIVEUPDATE_MEMFD)"];
+
+  {rank=same; ak; akf; akh; hib;}
+  {rank=same; kexec; kfile;}
+
+  kexec -> ak;
+  kfile -> akf;
+  kexec -> core [style=dashed];
+  kfile -> core [style=dashed];
+  jump -> kexec;
+  jump -> hib;
+  sig -> kfile;
+  sigf -> sig;
+  bzv -> sig;
+  bzv -> pe;
+  imv -> sig;
+  imv -> pe;
+  crash -> core;
+  crash -> res [style=dashed];
+  vmc -> crash;
+  vmd -> vmc;
+  hot -> crash;
+  dmcr -> crash;
+  dmcr -> kfile;
+  dmcr -> dmc;
+  kho -> akh;
+  kho -> kfile [style=dashed];
+  luo -> kho;
+}

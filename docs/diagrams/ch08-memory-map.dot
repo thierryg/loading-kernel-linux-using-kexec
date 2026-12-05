@@ -1,0 +1,29 @@
+// Chapter 8: physical memory of the 1 GiB QEMU guest with crashkernel=256M after kexec -s -p
+// (addresses from the Section 8.7 run, KEXEC_FILE_DEBUG output), plus the ,high/,low variant.
+digraph memory_map {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB; newrank=true;
+  graph [ranksep=0.12];
+  node [width=3.6];
+  subgraph cluster_ram {
+    label="Physical RAM of the production kernel (top = high addresses)"; fontname="DejaVu Sans"; fontsize=10; color="#9fb3d1"; style="rounded";
+    top  [label="0x3ffdd000: end of usable RAM (e820 reserved above)", fillcolor="#ffffff"];
+    above [label="System RAM used by the production kernel\n(dumped: PT_LOAD 0x3e000000-0x3ffdcfff)", fillcolor="#f7f1e3", color="#b5852b"];
+    subgraph cluster_ck {
+      label="Crash kernel: 0x2e000000-0x3dffffff (256 MiB), excluded from /proc/vmcore"; fontname="DejaVu Sans"; fontsize=10; color="#a54a4a"; style="rounded";
+      pur  [label="purgatory: 0x3dffb000 (memsz 0x5000)", fillcolor="#fdeaea", color="#a54a4a"];
+      bp   [label="boot_params + command line: 0x3dff9000", fillcolor="#fdeaea", color="#a54a4a"];
+      kern [label="capture kernel: 0x3b400000 (memsz 0x2b59000)", fillcolor="#fdeaea", color="#a54a4a"];
+      ird  [label="capture initrd: 0x3b292000 (1.4 MiB)", fillcolor="#fdeaea", color="#a54a4a"];
+      free [label="free: becomes the capture kernel's own RAM\n(e820 usable 0x2e000f20-0x3dffffff)", fillcolor="#ffffff", color="#a54a4a"];
+      elf  [label="ELF core headers: 0x2e000000 (elfcorehdr=)", fillcolor="#fdeaea", color="#a54a4a"];
+    }
+    below [label="System RAM: production kernel image, page cache,\nuser processes (dumped: PT_LOAD 0x100000-0x2dffffff)", fillcolor="#f7f1e3", color="#b5852b"];
+    low  [label="0x0-0xfffff: low 1 MiB (BIOS, EBDA; classic kexec_load\nadds a backup segment for the first 640 KiB)", fillcolor="#ffffff"];
+    top -> above -> pur -> bp -> kern -> ird -> free -> elf -> below -> low [style=invis];
+  }
+  hl [label="With crashkernel=256M,high on a 6 GiB guest:\nhigh region 0x1af000000-0x1beffffff (kernel, initrd)\n+ automatic low region 0xae000000-0xbdffffff (256 MiB)\nfor DMA bounce buffers and 32-bit devices", width=3.2];
+  low -> hl [style=invis];
+}

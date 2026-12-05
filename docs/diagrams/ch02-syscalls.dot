@@ -1,0 +1,24 @@
+digraph kexec_syscalls {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  user   [label="kexec-tools (userspace)\nkexec -c ... / kexec -s ... / kexec -a (default)", shape=oval, style="filled", fillcolor="#ffffff"];
+  split  [label="Which\nsystem call?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  l1     [label="kexec_load(2)\nuserspace parses the image,\nbuilds segments + purgatory"];
+  l2     [label="Kernel copies segments as-is\nno signature possible;\nrefused under lockdown"];
+  f1     [label="kexec_file_load(2)\nfile descriptors for kernel and initrd\n+ command line string"];
+  f2     [label="Kernel parses the image\n(bzImage64, arm64 Image, ELF, ...)\nand builds its own purgatory"];
+  f3     [label="KEXEC_SIG: verify PE signature\nagainst builtin, secondary and\nplatform keyrings", fillcolor="#fdeaea", color="#a54a4a"];
+  img    [label="struct kimage\nsegments staged in memory;\n/sys/kernel/kexec_loaded = 1", fillcolor="#e6f4e6", color="#4a8a4a"];
+  reboot [label="reboot(LINUX_REBOOT_CMD_KEXEC)\nkernel_kexec() -> machine_kexec()"];
+
+  user -> split;
+  split -> l1 [label=" -c"];
+  split -> f1 [label=" -s, or -a first"];
+  f1 -> l1 [style=dashed, label=" -a fallback\n ENOSYS/ENOEXEC"];
+  l1 -> l2 -> img;
+  f1 -> f2 -> f3 -> img;
+  img -> reboot;
+}

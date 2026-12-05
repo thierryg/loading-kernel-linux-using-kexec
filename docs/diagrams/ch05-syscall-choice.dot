@@ -1,0 +1,30 @@
+// Chapter 5: how kexec-tools 2.0.32 chooses between kexec_file_load and kexec_load.
+digraph syscall_choice {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  start [label="kexec -l IMAGE ...", shape=oval, style="filled", fillcolor="#ffffff"];
+  mode  [label="Option given?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  xen   [label="Running under Xen?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  fl    [label="kexec_file_load(kernel_fd, initrd_fd, cmdline)\nkernel parses, verifies signature,\nplaces segments, adds purgatory"];
+  res   [label="Result?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  auto  [label="Auto mode\n(-a, the default)?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  cl    [label="kexec_load(entry, segments)\nkexec-tools parses the image,\nbuilds segments and purgatory in user space"];
+  okk   [label="Image loaded\n/sys/kernel/kexec_loaded = 1", fillcolor="#e6f4e6", color="#4a8a4a"];
+  fail  [label="Fail, no fallback:\nEPERM (lockdown), EKEYREJECTED,\nENOKEY, EBADMSG ...", fillcolor="#fdeaea", color="#a54a4a"];
+  na    [label="-s only: \"syscall kexec_file_load\nnot available.\" (exit 253)", fillcolor="#fdeaea", color="#a54a4a"];
+  start -> mode;
+  mode -> xen [label=" -a or none"];
+  mode -> xen [label=" -s"];
+  mode -> cl  [label=" -c"];
+  xen -> cl [label=" yes (forced)"];
+  xen -> fl [label=" no"];
+  fl -> res;
+  res -> okk [label=" 0"];
+  res -> fail [label=" other errno"];
+  res -> auto [label=" ENOSYS, EINVAL,\n ENOEXEC, ENOTSUP"];
+  auto -> cl [label=" yes"];
+  auto -> na [label=" no (-s)"];
+  cl -> okk;
+}

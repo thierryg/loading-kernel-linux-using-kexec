@@ -1,0 +1,22 @@
+digraph kexec_tools_source {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start  [label="Need kexec-tools", shape=oval, style="filled", fillcolor="#ffffff"];
+  q1     [label="Distribution package\nrecent enough?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  pkg    [label="Install the package\napt / dnf / zypper / emerge / pacman\n(Section 4.1)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  fetch  [label="Fetch kexec-tools-X.Y.Z.tar.xz,\n.tar.sign and sha256sums.asc\nfrom kernel.org (Section 4.2.1)"];
+  verify [label="Verify\nsha256sums.asc + GPG signature\n(pinned fingerprint)", fillcolor="#fdeaea", color="#a54a4a"];
+  conf   [label="./configure --prefix=/usr\n[--without-xen] [LDFLAGS=-static]\n[--host=aarch64-linux-gnu ...]"];
+  make   [label="make; make DESTDIR=... install\nkexec, vmcore-dmesg, man pages"];
+  pack   [label="Package or copy\nstatic binary into initramfs,\n.deb/.rpm, or a tarball (Section 4.2.5)"];
+  check  [label="Verify the installation\nkexec --version, kexec --help,\n/sys/kernel/kexec_* (Section 4.4)", shape=oval, style="filled", fillcolor="#ffffff"];
+
+  start -> q1;
+  q1 -> pkg [label=" yes"];
+  q1 -> fetch [label=" no, or static/\n cross build needed"];
+  fetch -> verify -> conf -> make -> pack -> check;
+  pkg -> check;
+}

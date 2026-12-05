@@ -1,0 +1,22 @@
+// Chapter 7: Kexec HandOver (KHO): FDT and preserved memory passed from the old kernel to the new one.
+digraph kho_handover {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  subgraph cluster_old { label="Old kernel (booted with kho=on)"; fontname="DejaVu Sans"; fontsize=10; color="#9fb3d1"; style=rounded;
+    sub  [label="KHO users (LUO, memfd, reserve_mem, ...)\nkho_preserve_folio() / kho_preserve_pages()\nkho_add_subtree() for their state"];
+    fdt  [label="KHO FDT (debugfs: kho/out/fdt)\npreserved-memory map + sub-FDTs\nABI in include/linux/kho/abi/"];
+    scr  [label="Scratch regions (CMA, kho_scratch=)\nonly movable pages; no preserved data", fillcolor="#f7f1e3", color="#b5852b"];
+    sub -> fdt;
+  }
+  load [label="kexec_file_load (-s only)\nkho_fill_kimage(): segments placed in scratch,\nimage->kho.fdt, image->kho.scratch;\npurgatory checksum skipped"];
+  boot [label="bzImage64: SETUP_KEXEC_KHO setup_data\n(fdt_addr, fdt_size, scratch_addr, scratch_size)"];
+  subgraph cluster_new { label="New kernel"; fontname="DejaVu Sans"; fontsize=10; color="#9fb3d1"; style=rounded;
+    early [label="\"KHO: found kexec handover data.\"\nearly boot allocates only from scratch"];
+    rest  [label="preserved pages stay reserved at the same PA;\nusers restore state from the FDT\n\"KHO: exec from: 7.3.7-kexec (count 1)\"", fillcolor="#e6f4e6", color="#4a8a4a"];
+    early -> rest;
+  }
+  fdt -> load; scr -> load;
+  load -> boot -> early;
+}

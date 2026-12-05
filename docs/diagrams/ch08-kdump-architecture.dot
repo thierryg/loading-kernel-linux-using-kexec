@@ -1,0 +1,20 @@
+// Chapter 8: kdump architecture, from boot-time reservation to the saved dump.
+digraph kdump_architecture {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  boot   [label="Boot of the production kernel\ncrashkernel=SIZE on the command line", shape=oval, style="filled", fillcolor="#ffffff"];
+  resv   [label="Early reservation (memblock)\n\"crashkernel reserved: ...\" in dmesg\n\"Crash kernel\" in /proc/iomem"];
+  svc    [label="kdump service (kdump-tools, kdump.service)\nbuilds a capture initramfs, then runs\nkexec -p / kexec -s -p (KEXEC_FILE_ON_CRASH)"];
+  loaded [label="Capture kernel, initrd, purgatory, ELF core headers\nstored inside the reserved region\n/sys/kernel/kexec_crash_loaded = 1", fillcolor="#e6f4e6", color="#4a8a4a"];
+  run    [label="Production workload runs\n(reserved region is protected, unused)"];
+  panic  [label="panic(), oops with panic_on_oops,\nsysrq-c, NMI watchdog, hung task ...", fillcolor="#fdeaea", color="#a54a4a"];
+  ck     [label="__crash_kexec(): save registers and vmcoreinfo,\nmachine_crash_shutdown(), machine_kexec()", fillcolor="#fdeaea", color="#a54a4a"];
+  cap    [label="Capture kernel boots inside the reserved region\nelfcorehdr= points to the ELF core headers"];
+  vmc    [label="/proc/vmcore: old memory as an ELF core file\n(PT_NOTE: CPU registers + VMCOREINFO; PT_LOAD: RAM)"];
+  mdf    [label="makedumpfile -l --message-level 7 -d 31\nfilters and compresses; vmcore-dmesg extracts the log"];
+  store  [label="Local disk, NFS or SSH target\n/var/crash/..."];
+  done   [label="Reboot (or poweroff / shell)\nas configured", shape=oval, style="filled", fillcolor="#ffffff"];
+  boot -> resv -> svc -> loaded -> run -> panic -> ck -> cap -> vmc -> mdf -> store -> done;
+}

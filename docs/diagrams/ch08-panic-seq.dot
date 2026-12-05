@@ -1,0 +1,34 @@
+// Chapter 8: sequence from panic to saved dump.
+digraph panic_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  pk  [label="Production\nkernel"];
+  hw  [label="CPUs and\ndevices"];
+  pg  [label="purgatory"];
+  ck  [label="Capture\nkernel"];
+  us  [label="Capture userspace\n(initramfs)"];
+  st  [label="Dump target\n(disk, NFS, SSH)", fillcolor="#f7f1e3"];
+  {rank=same; edge [style=invis]; pk -> hw -> pg -> ck -> us -> st;}
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  pk -> p1 -> p2 -> p3 -> p4 -> p5 -> p6 -> p7 -> p8 -> p9 -> p10;
+  hw -> h1 -> h2 -> h3 -> h4 -> h5 -> h6 -> h7 -> h8 -> h9 -> h10;
+  pg -> g1 -> g2 -> g3 -> g4 -> g5 -> g6 -> g7 -> g8 -> g9 -> g10;
+  ck -> c1 -> c2 -> c3 -> c4 -> c5 -> c6 -> c7 -> c8 -> c9 -> c10;
+  us -> u1 -> u2 -> u3 -> u4 -> u5 -> u6 -> u7 -> u8 -> u9 -> u10;
+  st -> s1 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 -> s8 -> s9 -> s10;
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; p1; h1; g1; c1; u1; s1}  h1 -> p1 [xlabel="1. trigger: oops, sysrq-c, watchdog NMI"];
+  {rank=same; p2; h2; g2; c2; u2; s2}  p2 -> h2 [xlabel="2. panic(), __crash_kexec(): NMI-stop other CPUs"];
+  {rank=same; p3; h3; g3; c3; u3; s3}  h3 -> p3 [xlabel="3. per-CPU registers saved (crash notes)", style=dashed];
+  {rank=same; p4; h4; g4; c4; u4; s4}  p4 -> h4 [xlabel="4. IOAPIC/LAPIC/HPET off, virt disabled"];
+  {rank=same; p5; h5; g5; c5; u5; s5}  p5 -> g5 [xlabel="5. machine_kexec(kexec_crash_image)"];
+  {rank=same; p6; h6; g6; c6; u6; s6}  g6 -> c6 [xlabel="6. SHA-256 check, jump to entry"];
+  {rank=same; p7; h7; g7; c7; u7; s7}  c7 -> u7 [xlabel="7. boot in reserved RAM, /proc/vmcore"];
+  {rank=same; p8; h8; g8; c8; u8; s8}  u8 -> c8 [xlabel="8. read /proc/vmcore (old memory)"];
+  {rank=same; p9; h9; g9; c9; u9; s9}  u9 -> s9 [xlabel="9. makedumpfile, vmcore-dmesg: save"];
+  {rank=same; p10; h10; g10; c10; u10; s10}  u10 -> c10 [xlabel="10. reboot -f / poweroff", style=dashed];
+}

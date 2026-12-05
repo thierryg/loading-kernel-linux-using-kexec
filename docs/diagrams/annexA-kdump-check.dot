@@ -1,0 +1,28 @@
+digraph kdump_check {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start    [label="kdump-check.sh", shape=oval, style="filled", fillcolor="#ffffff"];
+  kernel   [label="1. Kernel configuration\nCRASH_DUMP, PROC_VMCORE, KEXEC / KEXEC_FILE,\nCRASH_RESERVE, VMCORE_INFO, RELOCATABLE, CRASH_HOTPLUG,\nDEBUG_INFO, MAGIC_SYSRQ"];
+  reserve  [label="2. crashkernel= and reservation\n/proc/cmdline syntax, kexec_crash_size, /proc/iomem,\nsize vs a recommendation from RAM"];
+  capture  [label="3. Capture kernel\nkexec_crash_loaded, lockdown, Secure Boot"];
+  service  [label="4. kdump service per family\nkdump-tools, kdump.service + kdumpctl,\n/etc/sysconfig/kdump, or manual setup"];
+  tools    [label="5. Tools\nkexec, makedumpfile, crash, vmcore-dmesg"];
+  target   [label="6. Dump target\ndirectory, free space vs estimated dump size"];
+  settings [label="7. Settings\nkernel.panic, panic_on_oops, sysrq, other panic triggers"];
+  verdict  [label="Any FAIL?\n(or WARN with --strict)", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  notready [label="NOT READY\nordered next steps from the FIX lines\n(exit 1)", shape=oval, style="filled", fillcolor="#fdeaea", color="#a54a4a"];
+  ready    [label="READY (exit 0)"];
+  test     [label="--test --yes\nand root?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  end      [label="Done", shape=oval, style="filled", fillcolor="#e6f4e6", color="#4a8a4a"];
+  crash    [label="5-second countdown,\necho c > /proc/sysrq-trigger:\ncapture kernel boots, /proc/vmcore", shape=oval, style="filled", fillcolor="#fdeaea", color="#a54a4a"];
+
+  start -> kernel -> reserve -> capture -> service -> tools -> target -> settings -> verdict;
+  verdict -> notready [label=" yes"];
+  verdict -> ready [label=" no"];
+  ready -> test;
+  test -> end [label=" no"];
+  test -> crash [label=" yes"];
+}

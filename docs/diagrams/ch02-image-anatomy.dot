@@ -1,0 +1,50 @@
+// Illustration: layout of the kernel image formats kexec loads (not to scale).
+digraph image_anatomy {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  nodesep=0.25; ranksep=0.08;
+  node [shape=box, style="filled", width=2.1, fixedsize=false];
+  edge [style=invis];
+
+  subgraph cluster_bz {
+    label="x86 bzImage"; fontname="DejaVu Sans"; fontsize=10; color="#4a6fa5"; style="rounded";
+    b1 [label="MZ stub + PE/COFF header\n(EFI stub, CONFIG_EFI_STUB)"];
+    b2 [label="setup header at 0x1f1\nmagic \"HdrS\" at 0x202\nboot protocol fields"];
+    b3 [label="real-mode setup code\n(setup.bin)"];
+    b4 [label="decompressor +\ncompressed vmlinux\n(vmlinux.bin, payload)", fillcolor="#e6f4e6", color="#4a8a4a"];
+    b5 [label="Authenticode signature\n(PE certificate table,\nif signed)", fillcolor="#fdeaea", color="#a54a4a"];
+    b1 -> b2 -> b3 -> b4 -> b5;
+  }
+
+  subgraph cluster_a64 {
+    label="arm64 Image"; fontname="DejaVu Sans"; fontsize=10; color="#4a6fa5"; style="rounded";
+    a1 [label="64-byte header\ntext_offset, image_size,\nflags, magic \"ARM\\x64\""];
+    a2 [label="PE/COFF header\n(EFI stub; offset at 0x3c)"];
+    a3 [label="uncompressed kernel\n(text, data, init)", fillcolor="#e6f4e6", color="#4a8a4a"];
+    a4 [label="Authenticode signature\n(if signed)", fillcolor="#fdeaea", color="#a54a4a"];
+    a1 -> a2 -> a3 -> a4;
+  }
+
+  subgraph cluster_zb {
+    label="PE zboot vmlinuz.efi"; fontname="DejaVu Sans"; fontsize=10; color="#4a6fa5"; style="rounded";
+    z1 [label="MZ + PE/COFF header\n(zimg magic, payload\noffset and size)"];
+    z2 [label="EFI decompressor stub\n(CONFIG_EFI_ZBOOT)"];
+    z3 [label="compressed Image\n(gzip, zstd, ...)", fillcolor="#e6f4e6", color="#4a8a4a"];
+    z4 [label="Authenticode signature\n(if signed)", fillcolor="#fdeaea", color="#a54a4a"];
+    z1 -> z2 -> z3 -> z4;
+  }
+
+  subgraph cluster_uki {
+    label="Unified Kernel Image"; fontname="DejaVu Sans"; fontsize=10; color="#4a6fa5"; style="rounded";
+    u1 [label="MZ + PE/COFF header\n.text: systemd-stub"];
+    u2 [label=".osrel, .uname, .sbat"];
+    u3 [label=".cmdline\n(kernel command line)"];
+    u4 [label=".linux\n(a bzImage or Image)", fillcolor="#e6f4e6", color="#4a8a4a"];
+    u5 [label=".initrd\n(initramfs)", fillcolor="#e6f4e6", color="#4a8a4a"];
+    u6 [label=".dtb, .ucode, .pcrsig, ...\n(optional)"];
+    u7 [label="Authenticode signature\nof the whole UKI", fillcolor="#fdeaea", color="#a54a4a"];
+    u1 -> u2 -> u3 -> u4 -> u5 -> u6 -> u7;
+  }
+}

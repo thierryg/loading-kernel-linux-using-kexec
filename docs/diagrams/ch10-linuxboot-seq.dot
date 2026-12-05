@@ -1,0 +1,37 @@
+// Sequence diagram: LinuxBoot / u-root / Petitboot flow ending in kexec.
+digraph ch10_linuxboot_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  // participants
+  fw [label="Firmware\n(coreboot / UEFI PEI-DXE\nor OPAL/skiboot)"];
+  lb [label="LinuxBoot kernel\n(in flash)"];
+  ur [label="u-root / Petitboot\nuserspace"];
+  dev [label="Disks and network\n(NVMe, SATA, NIC)"];
+  usr [label="Operator\n(console / BMC)", fillcolor="#f7f1e3"];
+  os [label="Target OS kernel"];
+  {rank=same; edge [style=invis]; fw -> lb -> ur -> dev -> usr -> os;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  fw -> fw_1 -> fw_2 -> fw_3 -> fw_4 -> fw_5 -> fw_6 -> fw_7 -> fw_8 -> fw_9 -> fw_10;
+  lb -> lb_1 -> lb_2 -> lb_3 -> lb_4 -> lb_5 -> lb_6 -> lb_7 -> lb_8 -> lb_9 -> lb_10;
+  ur -> ur_1 -> ur_2 -> ur_3 -> ur_4 -> ur_5 -> ur_6 -> ur_7 -> ur_8 -> ur_9 -> ur_10;
+  dev -> dev_1 -> dev_2 -> dev_3 -> dev_4 -> dev_5 -> dev_6 -> dev_7 -> dev_8 -> dev_9 -> dev_10;
+  usr -> usr_1 -> usr_2 -> usr_3 -> usr_4 -> usr_5 -> usr_6 -> usr_7 -> usr_8 -> usr_9 -> usr_10;
+  os -> os_1 -> os_2 -> os_3 -> os_4 -> os_5 -> os_6 -> os_7 -> os_8 -> os_9 -> os_10;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; fw_1; lb_1; ur_1; dev_1; usr_1; os_1}  fw_1 -> lb_1 [xlabel="1. minimal silicon init, jump to the Linux payload"];
+  {rank=same; fw_2; lb_2; ur_2; dev_2; usr_2; os_2}  lb_2 -> ur_2 [xlabel="2. start /init (u-root) or pb-discover (Petitboot)"];
+  {rank=same; fw_3; lb_3; ur_3; dev_3; usr_3; os_3}  ur_3 -> dev_3 [xlabel="3. probe block devices, DHCP on NICs"];
+  {rank=same; fw_4; lb_4; ur_4; dev_4; usr_4; os_4}  dev_4 -> ur_4 [xlabel="4. grub.cfg, BLS entries, syslinux, PXE/iPXE configs", style=dashed];
+  {rank=same; fw_5; lb_5; ur_5; dev_5; usr_5; os_5}  ur_5 -> usr_5 [xlabel="5. boot menu (or automatic default after a timeout)"];
+  {rank=same; fw_6; lb_6; ur_6; dev_6; usr_6; os_6}  usr_6 -> ur_6 [xlabel="6. select an entry", style=dashed];
+  {rank=same; fw_7; lb_7; ur_7; dev_7; usr_7; os_7}  ur_7 -> ur_7 [xlabel="7. optional: verify signatures, measure into TPM (Heads)"];
+  {rank=same; fw_8; lb_8; ur_8; dev_8; usr_8; os_8}  ur_8 -> lb_8 [xlabel="8. kexec_file_load / kexec_load (kernel, initrd, cmdline)"];
+  {rank=same; fw_9; lb_9; ur_9; dev_9; usr_9; os_9}  lb_9 -> os_9 [xlabel="9. kexec -e: reboot(LINUX_REBOOT_CMD_KEXEC) jumps to the OS kernel"];
+  {rank=same; fw_10; lb_10; ur_10; dev_10; usr_10; os_10}  os_10 -> usr_10 [xlabel="10. OS boots without returning to firmware", style=dashed];
+}

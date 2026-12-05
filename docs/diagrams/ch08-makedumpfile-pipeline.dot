@@ -1,0 +1,30 @@
+// Chapter 8: how makedumpfile turns /proc/vmcore into a small dump file.
+digraph makedumpfile_pipeline {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  in   [label="/proc/vmcore (every RAM page of the crashed system)", shape=oval, style="filled", fillcolor="#ffffff"];
+  info [label="Read VMCOREINFO (or vmlinux with -x)\nlocate mem_map, struct page flags, page cache, buddy lists"];
+  bmp  [label="Build bitmaps: walk struct page for every PFN\nand classify each page"];
+  lvl  [label="Dump level -d N\n(sum of the bits to EXCLUDE)", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  b1   [label="bit 1: pages filled with zeros", fillcolor="#fdeaea", color="#a54a4a"];
+  b2   [label="bit 2: cache pages\nwithout private data", fillcolor="#fdeaea", color="#a54a4a"];
+  b4   [label="bit 4: cache pages\nwith private data", fillcolor="#fdeaea", color="#a54a4a"];
+  b8   [label="bit 8: user process\ndata pages", fillcolor="#fdeaea", color="#a54a4a"];
+  b16  [label="bit 16: free pages", fillcolor="#fdeaea", color="#a54a4a"];
+  keep [label="Remaining pages: kernel data, slab, page tables ...\n(typical -d 31 keeps only these)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  cmp  [label="Per-page compression\n-c zlib, -l lzo, -p snappy, -z zstd\n(--num-threads N in parallel)"];
+  fmt  [label="Output format", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  kd   [label="kdump-compressed file\n(default; readable by crash)"];
+  elf  [label="ELF file (-E)\n(readable by gdb, larger)"];
+  flat [label="Flattened stream (-F) to stdout\nfor ssh; rebuild with makedumpfile -R"];
+  out  [label="dump.YYYYMMDDHHMM / vmcore on the target", shape=oval, style="filled", fillcolor="#ffffff"];
+  in -> info -> bmp -> lvl;
+  lvl -> b1; lvl -> b2; lvl -> b4; lvl -> b8; lvl -> b16;
+  b1 -> keep [style=invis]; b2 -> keep [style=invis]; b4 -> keep [style=invis]; b8 -> keep [style=invis]; b16 -> keep [style=invis];
+  lvl -> keep [label=" pages not excluded"];
+  keep -> cmp -> fmt;
+  fmt -> kd; fmt -> elf; fmt -> flat;
+  kd -> out; elf -> out; flat -> out;
+}

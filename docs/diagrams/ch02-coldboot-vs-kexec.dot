@@ -1,0 +1,29 @@
+digraph coldboot_vs_kexec {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  nodesep=0.6;
+
+  subgraph cluster_cold {
+    label="Cold reboot"; fontname="DejaVu Sans"; fontsize=10; color="#a54a4a"; style="rounded";
+    c1 [label="Userspace shutdown\n(systemd stops services)"];
+    c2 [label="Kernel shutdown\ndevice_shutdown(), reboot notifiers"];
+    c3 [label="Firmware reset\nPOST, memory training,\noption ROMs, RAID/HBA init", fillcolor="#fdeaea", color="#a54a4a"];
+    c4 [label="Boot loader\nshim, GRUB / systemd-boot", fillcolor="#fdeaea", color="#a54a4a"];
+    c5 [label="New kernel\ndecompress, init, probe devices"];
+    c6 [label="initramfs and userspace\nstart"];
+    c1 -> c2 -> c3 -> c4 -> c5 -> c6;
+  }
+
+  subgraph cluster_kexec {
+    label="kexec reboot"; fontname="DejaVu Sans"; fontsize=10; color="#4a8a4a"; style="rounded";
+    k0 [label="kexec -l / -s\nimage staged in RAM", fillcolor="#e6f4e6", color="#4a8a4a"];
+    k1 [label="Userspace shutdown\n(systemctl kexec)"];
+    k2 [label="Kernel shutdown\ndevice_shutdown(), reboot notifiers"];
+    k3 [label="machine_kexec()\nrelocation stub + purgatory\n(Chapter 7)", fillcolor="#e6f4e6", color="#4a8a4a"];
+    k5 [label="New kernel\ndecompress, init, probe devices"];
+    k6 [label="initramfs and userspace\nstart"];
+    k0 -> k1 -> k2 -> k3 -> k5 -> k6;
+  }
+}

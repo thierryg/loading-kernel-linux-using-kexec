@@ -1,0 +1,19 @@
+// Chapter 9: why unrestricted kexec defeats Secure Boot and module signing.
+digraph threat_model {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  fw   [label="UEFI firmware verifies shim (Microsoft UEFI CA)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  shim [label="shim verifies GRUB / systemd-boot / UKI\n(db or MOK)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  kern [label="Signed distribution kernel\nmodule signatures enforced", fillcolor="#e6f4e6", color="#4a8a4a"];
+  root [label="Attacker obtains root\n(CAP_SYS_BOOT)", fillcolor="#fdeaea", color="#a54a4a"];
+  q    [label="Is kexec restricted?\n(lockdown, KEXEC_SIG_FORCE,\nkexec_load_disabled)", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  evil [label="kexec_load of an arbitrary image\n(unsigned kernel, patched kernel,\nWindows loader, rootkit payload)", fillcolor="#fdeaea", color="#a54a4a"];
+  ring [label="Ring-0 code that the firmware never verified:\nSecure Boot chain broken, Windows can be\nbooted in a compromised environment,\nTPM PCRs unchanged (no firmware reset)", fillcolor="#fdeaea", color="#a54a4a"];
+  deny [label="Load refused (EPERM) or only\nsigned images accepted;\nIMA measures what was loaded", fillcolor="#e6f4e6", color="#4a8a4a"];
+  fw -> shim -> kern -> root -> q;
+  q -> evil [label=" no"];
+  q -> deny [label=" yes"];
+  evil -> ring;
+}

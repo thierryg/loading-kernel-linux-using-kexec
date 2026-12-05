@@ -1,0 +1,37 @@
+// Sequence diagram: kexec_load (steps 1-4) versus kexec_file_load (steps 5-12): who parses the image, where the signature is checked.
+digraph load_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  // participants
+  us [label="Administrator"];
+  kt [label="kexec-tools\n(kexec)"];
+  sc [label="Kernel:\nsyscall entry\n(kexec.c,\nkexec_file.c)"];
+  ld [label="Kernel:\nimage loader\n(kexec-bzimage64.c,\nkexec_image.c)"];
+  kr [label="Keyrings and\nlockdown LSM", fillcolor="#fdeaea", color="#a54a4a"];
+  {rank=same; edge [style=invis]; us -> kt -> sc -> ld -> kr;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  us -> us1 -> us2 -> us3 -> us4 -> us5 -> us6 -> us7 -> us8 -> us9 -> us10 -> us11 -> us12;
+  kt -> kt1 -> kt2 -> kt3 -> kt4 -> kt5 -> kt6 -> kt7 -> kt8 -> kt9 -> kt10 -> kt11 -> kt12;
+  sc -> sc1 -> sc2 -> sc3 -> sc4 -> sc5 -> sc6 -> sc7 -> sc8 -> sc9 -> sc10 -> sc11 -> sc12;
+  ld -> ld1 -> ld2 -> ld3 -> ld4 -> ld5 -> ld6 -> ld7 -> ld8 -> ld9 -> ld10 -> ld11 -> ld12;
+  kr -> kr1 -> kr2 -> kr3 -> kr4 -> kr5 -> kr6 -> kr7 -> kr8 -> kr9 -> kr10 -> kr11 -> kr12;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; us1; kt1; sc1; ld1; kr1}  us1 -> kt1 [xlabel="1. kexec -c -l bzImage --initrd=..."];
+  {rank=same; us2; kt2; sc2; ld2; kr2}  kt2 -> sc2 [xlabel="2. kexec_load(entry, segments[]): parsed in user space"];
+  {rank=same; us3; kt3; sc3; ld3; kr3}  sc3 -> kr3 [xlabel="3. security_locked_down(LOCKDOWN_KEXEC)?"];
+  {rank=same; us4; kt4; sc4; ld4; kr4}  sc4 -> kt4 [xlabel="4. EPERM if locked down, else segments copied as-is", style=dashed];
+  {rank=same; us5; kt5; sc5; ld5; kr5}  us5 -> kt5 [xlabel="5. kexec -s -l bzImage --initrd=..."];
+  {rank=same; us6; kt6; sc6; ld6; kr6}  kt6 -> sc6 [xlabel="6. kexec_file_load(kernel_fd, initrd_fd, cmdline)"];
+  {rank=same; us7; kt7; sc7; ld7; kr7}  sc7 -> ld7 [xlabel="7. probe: which loader knows this file?"];
+  {rank=same; us8; kt8; sc8; ld8; kr8}  ld8 -> kr8 [xlabel="8. KEXEC_SIG: verify PE signature"];
+  {rank=same; us9; kt9; sc9; ld9; kr9}  kr9 -> ld9 [xlabel="9. builtin, secondary or platform key: OK", style=dashed];
+  {rank=same; us10; kt10; sc10; ld10; kr10}  ld10 -> sc10 [xlabel="10. segments + kernel-built purgatory", style=dashed];
+  {rank=same; us11; kt11; sc11; ld11; kr11}  sc11 -> kt11 [xlabel="11. 0, or EPERM / EKEYREJECTED / ENOEXEC", style=dashed];
+  {rank=same; us12; kt12; sc12; ld12; kr12}  kt12 -> us12 [xlabel="12. default -a: retry with kexec_load on ENOEXEC/ENOSYS", style=dashed];
+}

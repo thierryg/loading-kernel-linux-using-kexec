@@ -1,0 +1,39 @@
+// Sequence diagram: KHO/LUO live update of a hypervisor host; dotted messages are proposed, not in 7.3.7.
+digraph ch11_kho_luo_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  // participants
+  vmm [label="VMM / systemd\n(userspace)"];
+  luo [label="LUO\n/dev/liveupdate\n(liveupdate=on)"];
+  kho [label="KHO\n(kho=on, FDT,\nscratch regions)"];
+  old [label="Old kernel\n(kexec_file_load)"];
+  new [label="New kernel"];
+  dev [label="Device drivers\n(VFIO, IOMMU, PCI:\nproposed)", fillcolor="#f7f1e3"];
+  {rank=same; edge [style=invis]; vmm -> luo -> kho -> old -> new -> dev;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  vmm -> vmm_1 -> vmm_2 -> vmm_3 -> vmm_4 -> vmm_5 -> vmm_6 -> vmm_7 -> vmm_8 -> vmm_9 -> vmm_10 -> vmm_11 -> vmm_12;
+  luo -> luo_1 -> luo_2 -> luo_3 -> luo_4 -> luo_5 -> luo_6 -> luo_7 -> luo_8 -> luo_9 -> luo_10 -> luo_11 -> luo_12;
+  kho -> kho_1 -> kho_2 -> kho_3 -> kho_4 -> kho_5 -> kho_6 -> kho_7 -> kho_8 -> kho_9 -> kho_10 -> kho_11 -> kho_12;
+  old -> old_1 -> old_2 -> old_3 -> old_4 -> old_5 -> old_6 -> old_7 -> old_8 -> old_9 -> old_10 -> old_11 -> old_12;
+  new -> new_1 -> new_2 -> new_3 -> new_4 -> new_5 -> new_6 -> new_7 -> new_8 -> new_9 -> new_10 -> new_11 -> new_12;
+  dev -> dev_1 -> dev_2 -> dev_3 -> dev_4 -> dev_5 -> dev_6 -> dev_7 -> dev_8 -> dev_9 -> dev_10 -> dev_11 -> dev_12;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; vmm_1; luo_1; kho_1; old_1; new_1; dev_1}  vmm_1 -> luo_1 [xlabel="1. CREATE_SESSION, PRESERVE_FD (memfd with guest RAM)"];
+  {rank=same; vmm_2; luo_2; kho_2; old_2; new_2; dev_2}  luo_2 -> kho_2 [xlabel="2. kho_preserve_folio/pages; add sub-FDT"];
+  {rank=same; vmm_3; luo_3; kho_3; old_3; new_3; dev_3}  vmm_3 -> old_3 [xlabel="3. kexec -s -l new kernel (KHO FDT added to the image); pause vCPUs"];
+  {rank=same; vmm_4; luo_4; kho_4; old_4; new_4; dev_4}  dev_4 -> kho_4 [xlabel="4. keep device running, preserve IOMMU state (proposed)", style=dotted, color="#b5852b"];
+  {rank=same; vmm_5; luo_5; kho_5; old_5; new_5; dev_5}  vmm_5 -> old_5 [xlabel="5. kexec -e (systemctl kexec)"];
+  {rank=same; vmm_6; luo_6; kho_6; old_6; new_6; dev_6}  old_6 -> kho_6 [xlabel="6. reboot(): liveupdate_reboot() freezes sessions"];
+  {rank=same; vmm_7; luo_7; kho_7; old_7; new_7; dev_7}  old_7 -> new_7 [xlabel="7. jump: KHO FDT and scratch regions passed on"];
+  {rank=same; vmm_8; luo_8; kho_8; old_8; new_8; dev_8}  new_8 -> kho_8 [xlabel="8. boot from scratch memory, read KHO FDT"];
+  {rank=same; vmm_9; luo_9; kho_9; old_9; new_9; dev_9}  kho_9 -> luo_9 [xlabel="9. restore session metadata"];
+  {rank=same; vmm_10; luo_10; kho_10; old_10; new_10; dev_10}  dev_10 -> new_10 [xlabel="10. reclaim devices without reset (proposed)", style=dotted, color="#b5852b"];
+  {rank=same; vmm_11; luo_11; kho_11; old_11; new_11; dev_11}  vmm_11 -> luo_11 [xlabel="11. RETRIEVE_SESSION, RETRIEVE_FD (memfd back)"];
+  {rank=same; vmm_12; luo_12; kho_12; old_12; new_12; dev_12}  vmm_12 -> vmm_12 [xlabel="12. resume vCPUs; FINISH session"];
+}

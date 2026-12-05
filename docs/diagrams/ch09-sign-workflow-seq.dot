@@ -1,0 +1,31 @@
+// Chapter 9: the Section 9.4 demonstration, from a test key to kexec -s under lockdown.
+digraph sign_workflow_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  adm [label="Administrator"];
+  ssl [label="openssl\n(or kernel-sign.sh\ngenkey)"];
+  kb  [label="Kernel build\n(O=ksig)"];
+  sbs [label="sbsign"];
+  gk  [label="Guest kernel\n(lockdown=integrity)"];
+  {rank=same; edge [style=invis]; adm -> ssl -> kb -> sbs -> gk;}
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  adm -> a1 -> a2 -> a3 -> a4 -> a5 -> a6 -> a7 -> a8 -> a9;
+  ssl -> o1 -> o2 -> o3 -> o4 -> o5 -> o6 -> o7 -> o8 -> o9;
+  kb  -> b1 -> b2 -> b3 -> b4 -> b5 -> b6 -> b7 -> b8 -> b9;
+  sbs -> s1 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 -> s8 -> s9;
+  gk  -> g1 -> g2 -> g3 -> g4 -> g5 -> g6 -> g7 -> g8 -> g9;
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; a1; o1; b1; s1; g1}  a1 -> o1 [xlabel="1. req -x509 -newkey rsa"];
+  {rank=same; a2; o2; b2; s2; g2}  o2 -> a2 [xlabel="2. signing.key + signing.crt", style=dashed];
+  {rank=same; a3; o3; b3; s3; g3}  a3 -> b3 [xlabel="3. SYSTEM_TRUSTED_KEYS=signing.crt"];
+  {rank=same; a4; o4; b4; s4; g4}  b4 -> a4 [xlabel="4. bzImage trusting the cert", style=dashed];
+  {rank=same; a5; o5; b5; s5; g5}  a5 -> s5 [xlabel="5. sbsign --key --cert target bzImage"];
+  {rank=same; a6; o6; b6; s6; g6}  s6 -> a6 [xlabel="6. k2.signed (Authenticode)", style=dashed];
+  {rank=same; a7; o7; b7; s7; g7}  a7 -> g7 [xlabel="7. boot guest, kexec -s -l k2.signed"];
+  {rank=same; a8; o8; b8; s8; g8}  g8 -> a8 [xlabel="8. rc=0, kexec_loaded=1", style=dashed];
+  {rank=same; a9; o9; b9; s9; g9}  a9 -> g9 [xlabel="9. kexec -e: signed kernel boots"];
+}

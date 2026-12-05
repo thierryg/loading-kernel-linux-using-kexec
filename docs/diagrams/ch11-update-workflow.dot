@@ -1,0 +1,32 @@
+// Flowchart: kernel update with a kexec reboot and a cold-reboot fallback.
+digraph update_workflow {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  start [label="Security update published", shape=oval, style="filled", fillcolor="#ffffff"];
+  inst  [label="1. Install the kernel package\napt / dnf / zypper / pacman / emerge\n(initramfs and boot entry generated)"];
+  need  [label="Reboot required?\nneedrestart, dnf needs-restarting -r,\n/run/reboot-required, zypper needs-rebooting", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  lp    [label="Livepatch available and enough?\n(kpatch, SUSE Live Patching,\nCanonical Livepatch)", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  apply [label="Apply the livepatch;\nschedule a real reboot later", fillcolor="#e6f4e6", color="#4a8a4a"];
+  drain [label="2. Drain the node\n(load balancer, cordon, migrate VMs)"];
+  load  [label="3. Load the new kernel\nkexec-reboot.sh --default --load-only\n(kexec -s under lockdown or Secure Boot)"];
+  ok    [label="Load succeeded?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  kx    [label="4. systemctl kexec\n(clean shutdown, no firmware)"];
+  hc    [label="5. Health check\nuname -r, dmesg, devices, taint,\nfailed units (Section 12.5)", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  cold  [label="Fallback: cold reboot\nsystemctl reboot (firmware resets devices);\nselect the previous kernel if needed", fillcolor="#fdeaea", color="#a54a4a"];
+  done  [label="6. Undrain; record the kernel version", shape=oval, style="filled", fillcolor="#ffffff"];
+  start -> inst -> need;
+  need -> done [label=" no"];
+  need -> lp [label=" yes"];
+  lp -> apply [label=" yes"];
+  lp -> drain [label=" no"];
+  apply -> drain [style=dashed, label=" maintenance\n window"];
+  drain -> load -> ok;
+  ok -> kx [label=" yes"];
+  ok -> cold [label=" no"];
+  kx -> hc;
+  hc -> done [label=" pass"];
+  hc -> cold [label=" fail"];
+  cold -> done;
+}

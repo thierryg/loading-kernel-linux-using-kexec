@@ -1,0 +1,35 @@
+// Sequence diagram: a cold reboot (steps 1-5) and a kexec reboot (steps 6-10): firmware and boot loader are skipped.
+digraph reboot_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  // participants
+  us [label="User space\n(systemd)"];
+  ok [label="Running kernel"];
+  fw [label="Firmware\n(UEFI/BIOS, POST)", fillcolor="#fdeaea", color="#a54a4a"];
+  bl [label="Boot loader\n(shim, GRUB,\nsystemd-boot)", fillcolor="#fdeaea", color="#a54a4a"];
+  nk [label="New kernel", fillcolor="#e6f4e6", color="#4a8a4a"];
+  {rank=same; edge [style=invis]; us -> ok -> fw -> bl -> nk;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  us -> us1 -> us2 -> us3 -> us4 -> us5 -> us6 -> us7 -> us8 -> us9 -> us10;
+  ok -> ok1 -> ok2 -> ok3 -> ok4 -> ok5 -> ok6 -> ok7 -> ok8 -> ok9 -> ok10;
+  fw -> fw1 -> fw2 -> fw3 -> fw4 -> fw5 -> fw6 -> fw7 -> fw8 -> fw9 -> fw10;
+  bl -> bl1 -> bl2 -> bl3 -> bl4 -> bl5 -> bl6 -> bl7 -> bl8 -> bl9 -> bl10;
+  nk -> nk1 -> nk2 -> nk3 -> nk4 -> nk5 -> nk6 -> nk7 -> nk8 -> nk9 -> nk10;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; us1; ok1; fw1; bl1; nk1}  us1 -> ok1 [xlabel="1. cold: systemctl reboot"];
+  {rank=same; us2; ok2; fw2; bl2; nk2}  ok2 -> fw2 [xlabel="2. device_shutdown(), CPU reset"];
+  {rank=same; us3; ok3; fw3; bl3; nk3}  fw3 -> bl3 [xlabel="3. POST, memory training, option ROMs"];
+  {rank=same; us4; ok4; fw4; bl4; nk4}  bl4 -> nk4 [xlabel="4. menu, load kernel + initrd from disk"];
+  {rank=same; us5; ok5; fw5; bl5; nk5}  nk5 -> us5 [xlabel="5. init, probe devices, user space", style=dashed];
+  {rank=same; us6; ok6; fw6; bl6; nk6}  us6 -> ok6 [xlabel="6. kexec: kexec -s -l IMAGE (staged in RAM)"];
+  {rank=same; us7; ok7; fw7; bl7; nk7}  ok7 -> us7 [xlabel="7. /sys/kernel/kexec_loaded = 1", style=dashed];
+  {rank=same; us8; ok8; fw8; bl8; nk8}  us8 -> ok8 [xlabel="8. systemctl kexec (same clean shutdown)"];
+  {rank=same; us9; ok9; fw9; bl9; nk9}  ok9 -> nk9 [xlabel="9. device_shutdown(), machine_kexec(), purgatory"];
+  {rank=same; us10; ok10; fw10; bl10; nk10}  nk10 -> us10 [xlabel="10. init, probe devices, user space", style=dashed];
+}

@@ -1,0 +1,21 @@
+// Where kexec sits in boot chains: firmware payloads and boot environments that end in kexec.
+digraph boot_landscape {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  pow   [label="Power on", shape=oval, style="filled", fillcolor="#ffffff"];
+  fw    [label="Platform firmware\nUEFI (PEI/DXE), coreboot romstage/ramstage,\nOPAL/skiboot (POWER)"];
+  cls   [label="Classic path\nGRUB 2, systemd-boot, shim, U-Boot\n(companion guide, Annexes D and E)", fillcolor="#f7f1e3"];
+  lb    [label="Linux as the boot loader\nLinuxBoot kernel + u-root, Petitboot,\nHeads, nmbl (UKI), kexec-loader (historical)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  src   [label="Boot sources\nlocal disks (BLS, grub.cfg), PXE/iPXE,\nHTTP(S), ISO, NVMe-oF, USB"];
+  kx    [label="kexec_file_load / kexec_load\nthen reboot(LINUX_REBOOT_CMD_KEXEC)", fillcolor="#e6f4e6", color="#4a8a4a"];
+  os    [label="Target OS kernel", shape=oval, style="filled", fillcolor="#ffffff"];
+  pow -> fw;
+  fw -> cls [label=" EFI application\n or payload"];
+  fw -> lb  [label=" Linux payload\n in flash or ESP"];
+  lb -> src [label=" scan"];
+  src -> kx [label=" chosen entry"];
+  cls -> os [label=" direct boot"];
+  kx -> os;
+}

@@ -1,0 +1,34 @@
+// Sequence diagram: the QEMU-based kexec/kdump test as performed by scripts/kexec-qemu-test.sh.
+digraph ch12_qemu_test_seq {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  graph [splines=false, ranksep=0.42, nodesep=0.5];
+  node  [width=1.25];
+  // participants
+  host [label="kexec-qemu-test.sh\n(host)"];
+  ird [label="initramfs builder\n(BusyBox + static\nkexec, vmcore-dmesg)", fillcolor="#f7f1e3"];
+  q [label="QEMU\n(KVM or TCG)"];
+  ka [label="Kernel A\n(crashkernel=)"];
+  kb [label="Kernel B or\ncapture kernel"];
+  {rank=same; edge [style=invis]; host -> ird -> q -> ka -> kb;}
+  // lifelines
+  node [shape=point, width=0.04, style=filled, fillcolor="#4a6fa5", label=""];
+  edge [style=dashed, arrowhead=none, color="#9fb3d1", weight=100];
+  host -> host_1 -> host_2 -> host_3 -> host_4 -> host_5 -> host_6 -> host_7 -> host_8 -> host_9;
+  ird -> ird_1 -> ird_2 -> ird_3 -> ird_4 -> ird_5 -> ird_6 -> ird_7 -> ird_8 -> ird_9;
+  q -> q_1 -> q_2 -> q_3 -> q_4 -> q_5 -> q_6 -> q_7 -> q_8 -> q_9;
+  ka -> ka_1 -> ka_2 -> ka_3 -> ka_4 -> ka_5 -> ka_6 -> ka_7 -> ka_8 -> ka_9;
+  kb -> kb_1 -> kb_2 -> kb_3 -> kb_4 -> kb_5 -> kb_6 -> kb_7 -> kb_8 -> kb_9;
+  // messages
+  edge [style=solid, arrowhead=normal, color="#4a6fa5", weight=0, constraint=false];
+  {rank=same; host_1; ird_1; q_1; ka_1; kb_1}  host_1 -> ird_1 [xlabel="1. build cpio: /init, kexec, kernel B"];
+  {rank=same; host_2; ird_2; q_2; ka_2; kb_2}  host_2 -> q_2 [xlabel="2. qemu -kernel A -initrd test.cpio -append ..."];
+  {rank=same; host_3; ird_3; q_3; ka_3; kb_3}  q_3 -> ka_3 [xlabel="3. boot kernel A"];
+  {rank=same; host_4; ird_4; q_4; ka_4; kb_4}  ka_4 -> kb_4 [xlabel="4. mode kexec: kexec -l B; kexec -e"];
+  {rank=same; host_5; ird_5; q_5; ka_5; kb_5}  kb_5 -> host_5 [xlabel="5. serial: stage 2 marker, new cmdline", style=dashed];
+  {rank=same; host_6; ird_6; q_6; ka_6; kb_6}  ka_6 -> ka_6 [xlabel="6. mode kdump: kexec -p capture; echo c > /proc/sysrq-trigger"];
+  {rank=same; host_7; ird_7; q_7; ka_7; kb_7}  ka_7 -> kb_7 [xlabel="7. panic: jump into reserved memory"];
+  {rank=same; host_8; ird_8; q_8; ka_8; kb_8}  kb_8 -> host_8 [xlabel="8. serial: /proc/vmcore size, vmcore-dmesg tail", style=dashed];
+  {rank=same; host_9; ird_9; q_9; ka_9; kb_9}  host_9 -> host_9 [xlabel="9. grep markers; PASS (0), FAIL (1), error (2)"];
+}

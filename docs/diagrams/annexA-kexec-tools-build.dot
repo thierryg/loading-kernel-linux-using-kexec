@@ -1,0 +1,40 @@
+// Flowchart: scripts/kexec-tools-build.sh (fetch, verify, build, install).
+digraph kexec_tools_build {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+
+  start    [label="Start", shape=oval, style="filled", fillcolor="#ffffff"];
+  resolve  [label="Resolve the version\n--version X.Y.Z, or latest from the\nkernel.org/pub/linux/utils/kernel/kexec/ index"];
+  download [label="Download kexec-tools-X.Y.Z.tar.xz"];
+  noverify [label="--no-verify?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  keys     [label="Fetch keys into a temporary GNUPGHOME\nWKD, then keyserver.ubuntu.com, keys.openpgp.org;\naccept only the pinned fingerprints", fillcolor="#fdeaea", color="#a54a4a"];
+  shaasc   [label="sha256sums.asc signed by\nkernel.org autosigner B886...A6B1?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  sha      [label="grep + sha256sum -c\nmatches?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  tarsig   [label=".tar.sign over the decompressed tar\nby Simon Horman E27C...4FBE?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  abort    [label="Abort, exit 1", shape=oval, style="filled", fillcolor="#fdeaea", color="#a54a4a"];
+  warn     [label="Warning:\nverification disabled", fillcolor="#f7f1e3"];
+  configure [label="Extract and ./configure --prefix\n--static: LDFLAGS=-static\n--cross PREFIX: CC=PREFIXgcc --host=..."];
+  make     [label="make -jN\nbuild/sbin/kexec, vmcore-dmesg"];
+  install  [label="make install DESTDIR=...\n(skipped with --no-install)"];
+  mdf      [label="--makedumpfile?", shape=diamond, style="filled", fillcolor="#fff4e0", color="#b5852b"];
+  mdfbuild [label="GitHub tag tarball (not verifiable: warning)\nmake LINKTYPE=static, copy to PREFIX/sbin"];
+  done     [label="Done", shape=oval, style="filled", fillcolor="#e6f4e6", color="#4a8a4a"];
+
+  start -> resolve -> download -> noverify;
+  noverify -> keys [label=" no"];
+  noverify -> warn [label=" yes"];
+  keys -> shaasc;
+  shaasc -> sha [label=" yes"];
+  sha -> tarsig [label=" yes"];
+  tarsig -> configure [label=" yes"];
+  shaasc -> abort [label=" no"];
+  sha -> abort [label=" no"];
+  tarsig -> abort [label=" no"];
+  warn -> configure;
+  configure -> make -> install -> mdf;
+  mdf -> mdfbuild [label=" yes"];
+  mdf -> done [label=" no"];
+  mdfbuild -> done;
+}

@@ -1,0 +1,18 @@
+// Chapter 7: the kimage entry list (image->head) walked by swap_pages / arm64_relocate_new_kernel.
+digraph indirection_list {
+  graph [fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.45, bgcolor="transparent"];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#4a6fa5", penwidth=1.1, margin="0.15,0.07"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#4a6fa5", arrowsize=0.7];
+  rankdir=TB;
+  node [shape=record, style="filled", fillcolor="#eef3fb", color="#4a6fa5", width=2.8];
+  head [label="image-\>head\n(kimage_entry_t)", shape=box, style="rounded,filled"];
+  ind1 [label="{indirection page 1|0x7d400000 + IND_DESTINATION (0x1)|src A + IND_SOURCE (0x8)|src B + IND_SOURCE (0x8)|...  (one word per page)|next page + IND_INDIRECTION (0x2)}"];
+  ind2 [label="{indirection page 2|src N + IND_SOURCE (0x8)|0x7d22d000 + IND_DESTINATION (0x1)|src M + IND_SOURCE (0x8)|...|IND_DONE (0x4)}"];
+  node [shape=box, style="rounded,filled", fillcolor="#f7f1e3", color="#b5852b", width=2.2];
+  sa [label="source page A\n-\> copied to 0x7d400000"];
+  sb [label="source page B\n-\> copied to 0x7d401000\n(destination advances by PAGE_SIZE)"];
+  head -> ind1 [label=" IND_INDIRECTION"];
+  ind1 -> ind2 [label=" IND_INDIRECTION"];
+  ind1 -> sa [style=dashed];
+  ind1 -> sb [style=dashed];
+}
